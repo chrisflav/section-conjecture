@@ -28,9 +28,9 @@ variable {σ : Type} [Fintype σ] {E : ProjGroup σ} (U : Uniformization E)
 theorem differentiable_eval_theta (p : MvPolynomial σ ℂ) :
     Differentiable ℂ fun z => eval (U.θ z) p := by
   induction p using MvPolynomial.induction_on with
-  | C a => simpa using differentiable_const a
-  | add p q hp hq => simpa using hp.add hq
-  | mul_X p i hp => simpa using hp.mul (U.entire i)
+  | C a => simp only [eval_C]; exact differentiable_const a
+  | add p q hp hq => simp only [map_add]; exact hp.add hq
+  | mul_X p i hp => simp only [map_mul, eval_X]; exact hp.mul (U.entire i)
 
 theorem exists_growth : ∃ c : ℝ, 0 ≤ c ∧ ∀ z, ‖U.θ z‖ ≤ Real.exp (c * (1 + ‖z‖ ^ 2)) ∧
     Real.exp (-(c * (1 + ‖z‖ ^ 2))) ≤ ‖U.θ z‖ := by
@@ -57,7 +57,6 @@ def coeffMap (ρ : ℝ) (hρ : 0 < ρ) (ν T : ℕ) :
   map_smul' a p := by
     funext j
     simp only [SetLike.val_smul, smul_eval, RingHom.id_apply, Pi.smul_apply, smul_eq_mul]
-    simp only [MvPolynomial.smul_eval]
     exact cauchyCoeff_smul ρ a _ _
 
 theorem dim_le_g : PS.dim (Set.range E.ι) ≤ U.g := by
@@ -96,11 +95,10 @@ theorem dim_le_g : PS.dim (Set.range E.ι) ≤ U.g := by
         ‖F ζ‖ ≤ S * Real.exp (c * (1 + ρ ^ 2)) ^ ν := by
       intro ζ hζ
       rw [hFR]
-      gcongr
-      · exact U.ratio_nonneg _ _ _
-      · exact hRS ζ
-      · refine (hc ζ).1.trans ?_
-        gcongr
+      refine mul_le_mul (hRS ζ) (pow_le_pow_left₀ (norm_nonneg _) ((hc ζ).1.trans
+        (Real.exp_le_exp.mpr (mul_le_mul_of_nonneg_left ?_ hc0))) ν)
+        (pow_nonneg (norm_nonneg _) _) hS0
+      nlinarith [norm_nonneg ζ]
     have hsmall : ∀ z, R z ≤ S / 2 := by
       intro z
       obtain ⟨y, hy, hyz⟩ := hr hpν z
@@ -146,6 +144,7 @@ theorem dim_le_g : PS.dim (Set.range E.ι) ≤ U.g := by
     _ ≤ ((((U.g + 1 + K) * (ν + 1)) ^ U.g : ℕ) : ℝ) := by
         exact_mod_cast Nat.pow_le_pow_left hT _
     _ = ((U.g + 1 + K : ℕ) : ℝ) ^ U.g * ((ν : ℝ) + 1) ^ U.g := by
+        rw [Nat.cast_pow, Nat.cast_mul, mul_pow]
         push_cast
         ring
 

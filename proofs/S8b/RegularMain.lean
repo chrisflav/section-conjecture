@@ -117,6 +117,7 @@ variable {σ : Type} [Fintype σ]
 /-- The values of a tuple of forms. -/
 def ev (P : σ → MvPolynomial σ ℂ) (v : σ → ℂ) : σ → ℂ := fun k => eval v (P k)
 
+omit [Fintype σ] in
 theorem ev_smul {P : σ → MvPolynomial σ ℂ} {e : ℕ} (hP : ∀ k, (P k).IsHomogeneous e)
     (t : ℂ) (v : σ → ℂ) : ev P (t • v) = t ^ e • ev P v := by
   funext k
@@ -150,6 +151,7 @@ variable (P₀) in
 /-- `x` lies in the domain `P₀ ≠ 0`. -/
 abbrev InU (x : E.G) : Prop := ev P₀ (E.ι x).rep ≠ 0
 
+include hPh in
 /-- Representation at any representative. -/
 theorem ev_mk {x : E.G} {v : σ → ℂ} {hv : v ≠ 0} (hx : PS.mk v hv = E.ι x)
     (hU : InU P₀ x) : ∃ h : ev P₀ v ≠ 0, PS.mk _ h = PS.mk _ hU := by
@@ -157,7 +159,7 @@ theorem ev_mk {x : E.G} {v : σ → ℂ} {hv : v ≠ 0} (hx : PS.mk v hv = E.ι 
   have e1 : ev P₀ (E.ι x).rep = ((t : ℂ) ^ e) • ev P₀ v := by
     rw [ht, Units.smul_def, ev_smul hPh]
   have hv' : ev P₀ v ≠ 0 := fun h0 => hU (by rw [e1, h0, smul_zero])
-  obtain ⟨-, hmk⟩ := mk_eq_of_smul hv' (pow_ne_zero e t.ne_zero) e1
+  obtain ⟨_, hmk⟩ := mk_eq_of_smul hv' (pow_ne_zero e t.ne_zero) e1
   exact ⟨hv', hmk.symm⟩
 
 include hQ hHQ hKQ hsup hf hPa hPh in
@@ -177,9 +179,9 @@ theorem good_of_isGeneric {x₀ w : E.G} (hx₀ : IsGeneric E alg x₀) (hgood :
     exact eval_map_of_fixed g (hfix k) _
   obtain ⟨hne', hmk'⟩ := mk_eq_of_smul (comp_ne_zero g hne) (pow_ne_zero e a.ne_zero) e1
   refine ⟨hne', ?_⟩
-  rw [hmk', ← act_mk, hmk, hproj]
+  rw [hmk', ← act_mk g hne, hmk, hproj]
 
-include hPh in
+omit [Fintype σ] in
 theorem eval_bind₁_ev (q : MvPolynomial σ ℂ) (v : σ → ℂ) :
     eval v (bind₁ P₀ q) = eval (ev P₀ v) q := by
   rw [← aeval_eq_eval, aeval_bind₁]
@@ -200,7 +202,7 @@ theorem mem_H_of_inU {x₀ : E.G} (hx₀ : IsGeneric E alg x₀) (hgood : Good f
     obtain ⟨d, hd⟩ := hSh s hs
     obtain ⟨hne, hmk⟩ := hgood
     have h0 : eval (E.ι x₀).rep (bind₁ P₀ s) = 0 := by
-      rw [eval_bind₁_ev hPh]
+      rw [eval_bind₁_ev]
       have : E.ι (f x₀ : E.G) ∈ PS.zeroLocus (S : Set (MvPolynomial σ ℂ)) := by
         rw [← hS]
         exact ⟨_, (f x₀).2, rfl⟩
@@ -210,7 +212,7 @@ theorem mem_H_of_inU {x₀ : E.G} (hx₀ : IsGeneric E alg x₀) (hgood : Good f
       rw [← aeval_eq_bind₁]
       exact hd.aeval _ hPh
     have := hx₀ _ _ (bind₁_mem_polyIn (mem_polyIn_alg (hSa s hs)) hPa) hbind h0 x
-    rwa [eval_bind₁_ev hPh] at this
+    rwa [eval_bind₁_ev] at this
   rw [← hS] at hmem
   obtain ⟨h, hh, e1⟩ := hmem
   exact ⟨h, hh, e1⟩
@@ -233,8 +235,7 @@ theorem add_of_isGeneric {x₀ : E.G} (hx₀ : IsGeneric E alg x₀) (hgood : Go
   have hβ : ∀ j v, ev (β j) v = Λ.vec j (ev P₀ v) cb := fun j v => by
     funext i
     simp only [ev, β, QLaw.vec]
-    rw [eval_bind₁_ev hPh, Λ.eval_spec]
-    rfl
+    rw [eval_bind₁_ev, Λ.eval_spec]
   -- at a point of `U ∩ (U - y)`, with `h ∈ H` represented by `P₀`, the vectors represent
   -- `x + y` (through `P₀`) and `h + f y`
   have hrep : ∀ x' (hU : InU P₀ x') (hU' : InU P₀ (x' + y)) h, E.ι h = PS.mk _ hU →
@@ -262,7 +263,7 @@ theorem add_of_isGeneric {x₀ : E.G} (hx₀ : IsGeneric E alg x₀) (hgood : Go
     rw [hmα, hmβ]
     exact hfail
   rw [Ne, mk_eq_mk_iff_cross] at hne
-  push_neg at hne
+  push Not at hne
   obtain ⟨k, l, hkl⟩ := hne
   obtain ⟨k₁, hk₁⟩ := Function.ne_iff.mp hx
   obtain ⟨k₂, hk₂⟩ := Function.ne_iff.mp hαx
@@ -291,8 +292,8 @@ theorem add_of_isGeneric {x₀ : E.G} (hx₀ : IsGeneric E alg x₀) (hgood : Go
     apply hk₂'
     have := congrFun (hα j (E.ι x').rep) k₂
     simp only [ev] at this
-    rw [this, h0, ev_zero hPh he]
-    rfl
+    rw [this, h0]
+    exact congrFun (ev_zero hPh he) k₂
   have hU' : InU P₀ (x' + y) := by
     have hxy' := Λ.mk_vec (PS.mk_rep (E.ι x')) (PS.mk_rep (E.ι y)) j hjx'
     obtain ⟨t, ht, htv⟩ := rep_mk_eq_smul hjx'
@@ -311,8 +312,8 @@ theorem add_of_isGeneric {x₀ : E.G} (hx₀ : IsGeneric E alg x₀) (hgood : Go
   have hgxy : IsGeneric E alg (x' + y) :=
     (hx'g.add hQ (alg_le_fieldOf s) fun i => subset_fieldOf s (Or.inl ⟨i, rfl⟩)).mono
       (alg_le_fieldOf s)
-  obtain ⟨-, hm1⟩ := good_of_isGeneric hQ hHc hHi hKc hKi hHQ hKQ hsup hf hPa hPh hx₀ hgood hgx'
-  obtain ⟨-, hm2⟩ := good_of_isGeneric hQ hHc hHi hKc hKi hHQ hKQ hsup hf hPa hPh hx₀ hgood hgxy
+  obtain ⟨_, hm1⟩ := good_of_isGeneric hQ hHc hHi hKc hKi hHQ hKQ hsup hf hPa hPh hx₀ hgood hgx'
+  obtain ⟨_, hm2⟩ := good_of_isGeneric hQ hHc hHi hKc hKi hHQ hKQ hsup hf hPa hPh hx₀ hgood hgxy
   have hj'x' : Λ.vec j' (ev P₀ (E.ι x').rep) cb ≠ 0 := by
     intro h0
     apply hkl'
@@ -339,7 +340,7 @@ theorem exists_form_inU_add {x₀ : E.G} (hx₀ : InU P₀ x₀) (x : E.G) :
   -- a point `y₀` with `y₀, y₀ + x ∈ U`
   have hex : ∃ y₀, InU P₀ y₀ ∧ InU P₀ (y₀ + x) := by
     by_contra hno
-    push_neg at hno
+    push Not at hno
     set Z₁ := PS.zeroLocus (Set.range P₀)
     set Z₂ := PS.zeroLocus (Set.range fun p : Λ.J × σ => Λ.pull p.1 cx (P₀ p.2))
     have hc1 : IsClosed Z₁ := PS.isClosed_zeroLocus (by rintro _ ⟨k, rfl⟩; exact ⟨e, hPh k⟩)
@@ -349,15 +350,15 @@ theorem exists_form_inU_add {x₀ : E.G} (hx₀ : InU P₀ x₀) (x : E.G) :
       rintro _ ⟨y, rfl⟩
       by_cases hy : InU P₀ y
       · right
-        have h0 := hno y hy
-        simp only [InU, ne_eq, not_not] at h0
+        have h0 : ev P₀ (E.ι (y + x)).rep = 0 := by simpa using hno y hy
         rintro _ ⟨p, rfl⟩
         exact (Λ.eval_add_eq_zero_iff (hPh p.2) y x).mp (congrFun h0 p.2) p.1
       · left
         simp only [InU, ne_eq, not_not] at hy
         rintro _ ⟨k, rfl⟩
         exact congrFun hy k
-    rcases (isIrreducible_iff_closed_union_closed.mp E.isIrreducible).2 Z₁ Z₂ hc1 hc2 hsub
+    rcases isPreirreducible_iff_isClosed_union_isClosed.mp E.isIrreducible.2 Z₁ Z₂ hc1 hc2
+      hsub
       with h1 | h1
     · exact hx₀ (funext fun k => h1 ⟨x₀, rfl⟩ _ ⟨k, rfl⟩)
     · apply hx₀
@@ -370,7 +371,7 @@ theorem exists_form_inU_add {x₀ : E.G} (hx₀ : InU P₀ x₀) (x : E.G) :
   obtain ⟨k₂, hk₂⟩ := Function.ne_iff.mp hy₀x
   obtain ⟨j, hj⟩ : ∃ j, eval (E.ι y₀).rep (Λ.pull j cx (P₀ k₂)) ≠ 0 := by
     by_contra h
-    push_neg at h
+    push Not at h
     exact hk₂ ((Λ.eval_add_eq_zero_iff (hPh k₂) y₀ x).mpr h)
   refine ⟨P₀ k₁ * Λ.pull j cx (P₀ k₂), _,
     (hPh k₁).mul (Λ.isHomogeneous_pull j cx (hPh k₂)),
@@ -398,7 +399,7 @@ theorem good_of_inU {x₀ : E.G} (hx₀ : IsGeneric E alg x₀) (hgood : Good f 
   obtain ⟨h₁, -, hh₁⟩ := mem_H_of_inU hHc hHi hHQ hPa hPh hx₀ hgood hx
   have hadd := add_of_isGeneric hE hQ hHc hHi hKc hKi hHQ hKQ hsup hf hPa hPh he hx₀ hgood hgy
     hx hyxU hh₁
-  obtain ⟨-, hm⟩ := good_of_isGeneric hQ hHc hHi hKc hKi hHQ hKQ hsup hf hPa hPh hx₀ hgood hgyx
+  obtain ⟨_, hm⟩ := good_of_isGeneric hQ hHc hHi hKc hKi hHQ hKQ hsup hf hPa hPh hx₀ hgood hgyx
   have : h₁ = (f x : E.G) := by
     have h2 : E.ι (h₁ + (f y : E.G)) = E.ι ((f x : E.G) + (f y : E.G)) := by
       rw [← hadd, ← hm, map_add]

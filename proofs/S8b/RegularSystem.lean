@@ -50,10 +50,11 @@ variable {E : ProjGroup σ} (Ν : QNeg E)
 theorem mk_vec {x : E.G} {u : σ → ℂ} {hu : u ≠ 0} (hx : PS.mk u hu = E.ι x) (j : Ν.J)
     (h : (fun i => eval u (Ν.N j i)) ≠ 0) : PS.mk _ h = E.ι (-x) := by
   obtain ⟨s, hs⟩ := PS.exists_rep_eq_smul hx
-  have e1 : (fun i => eval (E.ι x).rep (Ν.N j i)) = ((s : ℂ) ^ Ν.d) • fun i => eval u (Ν.N j i) := by
+  have e1 : (fun i => eval (E.ι x).rep (Ν.N j i)) =
+      ((s : ℂ) ^ Ν.d) • fun i => eval u (Ν.N j i) := by
     funext i
+    simp only [Pi.smul_apply, smul_eq_mul]
     rw [hs, Units.smul_def, eval_smul_of_isHomogeneous (Ν.hom j i)]
-    rfl
   obtain ⟨hne, hmk⟩ := mk_eq_of_smul h (pow_ne_zero _ s.ne_zero) e1
   rw [← hmk]
   exact Ν.represents x j hne
@@ -64,10 +65,9 @@ theorem exists_vec_ne {x : E.G} {u : σ → ℂ} {hu : u ≠ 0} (hx : PS.mk u hu
   obtain ⟨j, hj⟩ := Ν.cover x
   refine ⟨j, fun h0 => hj ?_⟩
   funext i
-  rw [hs, Units.smul_def, eval_smul_of_isHomogeneous (Ν.hom j i)]
   have := congrFun h0 i
   simp only [Pi.zero_apply] at this ⊢
-  rw [this, mul_zero]
+  rw [hs, Units.smul_def, eval_smul_of_isHomogeneous (Ν.hom j i), this, mul_zero]
 
 end QNeg
 
@@ -148,14 +148,14 @@ theorem mk_Ψ (Λ : QLaw E) (Ν : QNeg E) {x₀ : E.G} (hx₀ : IsGeneric E alg 
     apply hu₁
     rw [← hxb, htv, ev_smul hPh] at h0
     exact (smul_eq_zero.mp h0).resolve_left (pow_ne_zero _ ht)
-  obtain ⟨-, hgxb⟩ := good_of_inU hE hQ hHc hHi hKc hKi hHQ hKQ hsup hf hPa hPh he hx₀ hgood hU
-  obtain ⟨-, hgb⟩ := good_of_inU hE hQ hHc hHi hKc hKi hHQ hKQ hsup hf hPa hPh he hx₀ hgood hb
+  obtain ⟨_, hgxb⟩ := good_of_inU hE hQ hHc hHi hKc hKi hHQ hKQ hsup hf hPa hPh he hx₀ hgood hU
+  obtain ⟨_, hgb⟩ := good_of_inU hE hQ hHc hHi hKc hKi hHQ hKQ hsup hf hPa hPh he hx₀ hgood hb
   obtain ⟨hev1, hm1⟩ := ev_mk hPh hxb hU
   obtain ⟨hev2, hm2⟩ := ev_mk hPh hvb hb
   have hu₂ : (fun i => eval (ev P₀ v) (Ν.N k i)) ≠ 0 := Function.ne_iff.mpr ⟨l', hl'⟩
   have hneg := Ν.mk_vec (hm2.trans hgb) k hu₂
   have hsum := Λ.mk_vec (hm1.trans hgxb) hneg j'' hW
-  obtain ⟨-, hmk⟩ := mk_eq_of_smul hW hc e0
+  obtain ⟨_, hmk⟩ := mk_eq_of_smul hW hc e0
   rw [hmk, hsum]
   congr 1
   rw [map_add, AddSubgroup.coe_add]
@@ -178,10 +178,10 @@ theorem exists_Ψ_ne' (Λ : QLaw E) (Ν : QNeg E) (hG : ∀ z, InU P₀ z → Go
   obtain ⟨m, hm⟩ := Function.ne_iff.mp hj
   have hxb' := Λ.mk_vec (PS.mk_rep (E.ι x)) hvb j hj
   obtain ⟨hu₁, hm1⟩ := ev_mk hPh hxb' hxb
-  obtain ⟨-, hgxb⟩ := hG _ hxb
+  obtain ⟨_, hgxb⟩ := hG _ hxb
   obtain ⟨l, hl⟩ := Function.ne_iff.mp hu₁
   obtain ⟨hev2, hm2⟩ := ev_mk hPh hvb hb
-  obtain ⟨-, hgb⟩ := hG _ hb
+  obtain ⟨_, hgb⟩ := hG _ hb
   obtain ⟨k, hk⟩ := Ν.exists_vec_ne (hm2.trans hgb)
   obtain ⟨l', hl'⟩ := Function.ne_iff.mp hk
   have hneg := Ν.mk_vec (hm2.trans hgb) k hk
@@ -205,7 +205,7 @@ theorem isAlgHom_projection (E : ProjGroup σ) (hE : E.IsAbelian) (hQ : E.IsDefi
     (hf : ∀ h ∈ H, ∀ k ∈ K, (f (h + k) : E.G) = n • h) :
     ∃ d : ℕ, E.IsAlgHom (E.restrict H hHc hHi) d f := by
   classical
-  haveI := countable_algField
+  have := countable_algField
   obtain ⟨x₀, hx₀⟩ := exists_isGeneric hE hQ alg le_rfl
   obtain ⟨e, P₀, he, hPa', hPh, hne, hmk⟩ :=
     exists_forms_proj hQ hHc hHi hKc hKi hHQ hKQ hsup hf x₀
@@ -218,13 +218,14 @@ theorem isAlgHom_projection (E : ProjGroup σ) (hE : E.IsAbelian) (hQ : E.IsDefi
   set B := {b : E.G // PS.IsAlgPt (E.ι b) ∧ InU P₀ b}
   choose v hv hva hvb using fun b : B => b.2.1
   letI := S7b.zariski E
-  haveI : TopologicalSpace.NoetherianSpace E.G := S7b.noetherianSpace_zariski
+  have : TopologicalSpace.NoetherianSpace E.G := S7b.noetherianSpace_zariski
   have hopen : ∀ b : B, IsOpen {x : E.G | InU P₀ (x + b.1)} := by
     intro b
     have : {x : E.G | InU P₀ (x + b.1)} = (fun x => x + b.1) ⁻¹' (E.ι ⁻¹'
         ⋃ k, {p : PS σ | eval p.rep (P₀ k) ≠ 0}) := by
       ext x
-      simp [InU, Function.ne_iff]
+      simp only [Set.mem_setOf_eq, Set.mem_preimage, Set.mem_iUnion, InU, ev, Function.ne_iff,
+        Pi.zero_apply]
     rw [this]
     exact (S7b.continuous_add_right b.1).isOpen_preimage _ (S7b.continuous_ι.isOpen_preimage _
       (isOpen_iUnion fun k => PS.isOpen_setOf_eval_ne_zero (hPh k)))

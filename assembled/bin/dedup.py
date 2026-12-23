@@ -21,7 +21,7 @@ S6B = ['hilbertFn_mono', 'hilbertFn_empty', 'hilbertFn_union_le', 'dim_mono', 'd
 
 # (module, declarations to drop)
 DROP = [
-    ('S7/Subgroups', [n + "'" for n in S0_SCALING] +
+    ('S7/Subgroups/Basic', [n + "'" for n in S0_SCALING] +
      ["rep_ne_zero'", "mk_rep'", "mk_eq_mk_iff'", "exists_rep_eq_smul'",
       "isOpen_setOf_eval_ne_zero'", "isClosed_setOf_eval_eq_zero'"]),
     ('S8/Core/Points', ['eval_mul_of_isWeightedHomogeneous', 'bipow', 'eval_sumElim_smul',
@@ -37,7 +37,8 @@ DROP = [
     ('S9/Bridge', ['weilHeight_map']),
 ]
 
-S7 = ['S7/Philippon/Translate', 'S7/Philippon/Hilbert', 'S7/Philippon/Components',
+S7 = ['S7/Subgroups/Basic', 'S7/Subgroups/Elimination', 'S7/Subgroups',
+      'S7/Philippon/Translate', 'S7/Philippon/Hilbert', 'S7/Philippon/Components',
       'S7/Philippon', 'S7/Special/Segre', 'S7/Special/Dim', 'S7/Special']
 S8 = ['S8/Core/' + n for n in ['Heights', 'Points', 'Arith', 'Denominator', 'Siegel',
                                'Liouville', 'Extrapolation', 'Vanishing', 'Geometry',
@@ -45,10 +46,10 @@ S8 = ['S8/Core/' + n for n in ['Heights', 'Points', 'Arith', 'Denominator', 'Sie
 S9 = ['S9/Bridge/Model', 'S9/Bridge/Laws', 'S9/Bridge/Assembly', 'S9/Bridge']
 
 # (modules, old, new, qualifiers that are dropped)
-RENAME = [(['S7/Subgroups'], n + "'", n, []) for n in S0_SCALING + ['mk_rep', 'mk_eq_mk_iff',
+RENAME = [(['S7/Subgroups/Basic', 'S7/Subgroups'], n + "'", n, []) for n in S0_SCALING + ['mk_rep', 'mk_eq_mk_iff',
                                                                    'rep_ne_zero',
                                                                    'exists_rep_eq_smul']]
-RENAME += [(['S7/Subgroups'], n + "'", 'PS.' + n, [])
+RENAME += [(['S7/Subgroups/Basic', 'S7/Subgroups'], n + "'", 'PS.' + n, [])
            for n in ['isOpen_setOf_eval_ne_zero', 'isClosed_setOf_eval_eq_zero']]
 RENAME += [(S8, n, 'PS.' + n, ['S8a.', 'PS.'])
            for n in ['rep_ne_zero', 'mk_eq_mk_iff', 'exists_rep_eq_smul']]
@@ -83,7 +84,9 @@ def main():
             subprocess.run(['python3', A + '/bin/dropdecl.py', path(m)] + names, check=True)
     for mods, old, new, quals in RENAME:
         q = '(?:' + '|'.join(re.escape(x) for x in quals) + ')?' if quals else ''
-        pat = re.compile(r"(?<![\w.'])" + q + re.escape(old) + r"(?![\w'])")
+        # a primed copy renamed to the unprimed name also covers dot notation `x.name'`
+        lb = r"(?<![\w'])" if new == old.rstrip("'") else r"(?<![\w.'])"
+        pat = re.compile(lb + q + re.escape(old) + r"(?![\w'])")
         for m in mods:
             text = open(path(m)).read()
             # leave declaration headers alone
@@ -97,7 +100,8 @@ def main():
                     out.append(line[:name_end] + pat.sub(new, line[name_end:]))
                 else:
                     out.append(pat.sub(new, line))
-            open(path(m), 'w').write('\n'.join(out))
+            if '\n'.join(out) != text:
+                open(path(m), 'w').write('\n'.join(out))
 
 
 main()

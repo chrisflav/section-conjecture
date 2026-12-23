@@ -339,7 +339,7 @@ theorem exists_isGeneric_ne (hE : E.IsAbelian) (hQ : E.IsDefinedOverQbar) {s : S
   classical
   set t := s ∪ (q.coeffs : Set ℂ)
   have ht : t.Countable := hs.union q.coeffs.finite_toSet.countable
-  haveI := countable_fieldOf ht
+  have := countable_fieldOf ht
   obtain ⟨x, hx⟩ := exists_isGeneric hE hQ (fieldOf t) (alg_le_fieldOf t)
   refine ⟨x, hx.mono (fieldOf_mono Set.subset_union_left), fun h0 => ?_⟩
   have hqL : q ∈ polyIn σ (fieldOf t) := mem_polyIn.mpr fun m => by
@@ -368,99 +368,101 @@ theorem IsGeneric.add (hQ : E.IsDefinedOverQbar) {L : IntermediateField ℚ ℂ}
 
 /-! ## Conjugacy of generic points -/
 
-/-- Two points generic over `ℚ̄` are conjugate under `Aut(ℂ / ℚ̄)`. -/
-theorem exists_act_eq_of_isGeneric {x w : E.G} (hx : IsGeneric E alg x)
-    (hw : IsGeneric E alg w) : ∃ g : ℂ ≃+* ℂ, Fixes g alg ∧ act g (E.ι x) = E.ι w := by
-  classical
-  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp (E.ι x).rep_ne_zero
-  replace hi₀ : (E.ι x).rep i₀ ≠ 0 := hi₀
-  have hwi₀ : (E.ι w).rep i₀ ≠ 0 := by
-    intro h
-    apply hi₀
-    have := hw (X i₀) 1 (X_mem_polyIn i₀) (isHomogeneous_X ℂ i₀) (by simpa using h) x
-    simpa using this
-  set ux : σ → ℂ := fun i => (E.ι x).rep i / (E.ι x).rep i₀
-  set uw : σ → ℂ := fun i => (E.ι w).rep i / (E.ι w).rep i₀
-  set ix : MvPolynomial σ alg →+* ℂ := eval₂Hom (algebraMap alg ℂ) ux
-  set iw : MvPolynomial σ alg →+* ℂ := eval₂Hom (algebraMap alg ℂ) uw
-  have hval : ∀ (u : σ → ℂ) (q : MvPolynomial σ alg), u i₀ ≠ 0 →
-      eval u (homogenize i₀ (map (algebraMap alg ℂ) q).totalDegree
-        (map (algebraMap alg ℂ) q)) =
-        u i₀ ^ (map (algebraMap alg ℂ) q).totalDegree *
-          eval₂Hom (algebraMap alg ℂ) (fun i => u i / u i₀) q := by
-    intro u q hu
-    rw [eval_homogenize i₀ le_rfl hu, eval_map]
-    rfl
-  have hmem : ∀ q : MvPolynomial σ alg, homogenize i₀ (map (algebraMap alg ℂ) q).totalDegree
-      (map (algebraMap alg ℂ) q) ∈ polyIn σ alg := fun q =>
-    mem_polyIn.mpr (coeff_homogenize_mem i₀ _ fun m => by
-      rw [coeff_map]
-      exact (q.coeff m).2)
-  have hker : RingHom.ker ix = RingHom.ker iw := by
-    ext q
-    simp only [RingHom.mem_ker]
-    have hh := isHomogeneous_homogenize i₀ (le_refl (map (algebraMap alg ℂ) q).totalDegree)
-    have ex := hval _ q hi₀
-    have ew := hval _ q hwi₀
-    constructor
-    · intro h
-      have h1 : eval (E.ι x).rep (homogenize i₀ (map (algebraMap alg ℂ) q).totalDegree (map (algebraMap alg ℂ) q)) = 0 := by
-        rw [ex]
-        exact mul_eq_zero_of_right _ h
-      have h2 := hx _ _ (hmem q) hh h1 w
-      rw [ew] at h2
-      exact (mul_eq_zero.mp h2).resolve_left (pow_ne_zero _ hwi₀)
-    · intro h
-      have h1 : eval (E.ι w).rep (homogenize i₀ (map (algebraMap alg ℂ) q).totalDegree (map (algebraMap alg ℂ) q)) = 0 := by
-        rw [ew]
-        exact mul_eq_zero_of_right _ h
-      have h2 := hw _ _ (hmem q) hh h1 x
-      rw [ex] at h2
-      exact (mul_eq_zero.mp h2).resolve_left (pow_ne_zero _ hi₀)
-  haveI := countable_algField
-  have : Countable (MvPolynomial σ alg) := by
-    rw [← Cardinal.mk_le_aleph0_iff]
-    exact MvPolynomial.cardinalMk_le_max.trans (sup_le (sup_le Cardinal.mk_le_aleph0
-      (lt_aleph0_of_finite σ).le) le_rfl)
-  have : Countable (MvPolynomial σ alg ⧸ RingHom.ker ix) :=
-    Ideal.Quotient.mk_surjective.countable
-  have : Nontrivial (MvPolynomial σ alg ⧸ RingHom.ker ix) :=
+omit [Fintype σ] in
+/-- Two maps out of a countable domain with the same kernel differ by an automorphism of
+`ℂ`. -/
+theorem exists_ringEquiv_of_ker_eq {A : Type} [CommRing A] [Countable A]
+    (ix iw : A →+* ℂ) (hker : RingHom.ker ix = RingHom.ker iw) :
+    ∃ g : ℂ ≃+* ℂ, ∀ q, g (ix q) = iw q := by
+  have : Countable (A ⧸ RingHom.ker ix) := Ideal.Quotient.mk_surjective.countable
+  have : Nontrivial (A ⧸ RingHom.ker ix) :=
     Ideal.Quotient.nontrivial_iff.mpr (RingHom.ker_ne_top ix)
-  set j : MvPolynomial σ alg ⧸ RingHom.ker ix →+* ℂ :=
-    iw.kerLift.comp (Ideal.quotEquivOfEq hker).toRingHom
+  let j : A ⧸ RingHom.ker ix →+* ℂ := iw.kerLift.comp (Ideal.quotEquivOfEq hker).toRingHom
   have hj : Function.Injective j :=
     (RingHom.kerLift_injective iw).comp (Ideal.quotEquivOfEq hker).injective
   have hjmk : ∀ q, j (Ideal.Quotient.mk _ q) = iw q := fun q => by
-    simp [j, Ideal.quotEquivOfEq_mk, RingHom.kerLift_mk]
+    simp only [j, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
+      Ideal.quotEquivOfEq_mk, RingHom.kerLift_mk]
   obtain ⟨g, hg⟩ := OAI.NumberTheory.RankCircuits.EC.extend_pair_inj
-    (K := MvPolynomial σ alg ⧸ RingHom.ker ix) (L := ℂ) (M := ℂ) ix.kerLift j
+    (K := A ⧸ RingHom.ker ix) (L := ℂ) (M := ℂ) ix.kerLift j
     (RingHom.kerLift_injective ix) hj mk_complex mk_complex
-  have hgq : ∀ q, g (ix q) = iw q := fun q => by
-    have := hg (Ideal.Quotient.mk _ q)
-    rwa [RingHom.kerLift_mk, hjmk] at this
+  refine ⟨g, fun q => ?_⟩
+  have := hg (Ideal.Quotient.mk _ q)
+  rwa [RingHom.kerLift_mk, hjmk] at this
+
+omit [Fintype σ] in
+theorem countable_mvPolynomial_alg [Finite σ] : Countable (MvPolynomial σ alg) := by
+  have := countable_algField
+  rw [← Cardinal.mk_le_aleph0_iff]
+  exact MvPolynomial.cardinalMk_le_max.trans (sup_le (sup_le Cardinal.mk_le_aleph0
+    (Cardinal.lt_aleph0_of_finite σ).le) le_rfl)
+
+/-- The dehomogenised evaluation at a point, with coefficients in `ℚ̄`. -/
+def dehom (u : σ → ℂ) (i₀ : σ) : MvPolynomial σ alg →+* ℂ :=
+  eval₂Hom (algebraMap alg ℂ) fun i => u i / u i₀
+
+omit [Fintype σ] in
+theorem eval_homogenize_map {u : σ → ℂ} {i₀ : σ} (hu : u i₀ ≠ 0) (q : MvPolynomial σ alg) :
+    eval u (homogenize i₀ (map (algebraMap alg ℂ) q).totalDegree
+      (map (algebraMap alg ℂ) q)) =
+      u i₀ ^ (map (algebraMap alg ℂ) q).totalDegree * dehom u i₀ q := by
+  rw [eval_homogenize i₀ le_rfl hu, eval_map]
+  rfl
+
+omit [Fintype σ] in
+theorem homogenize_map_mem (i₀ : σ) (q : MvPolynomial σ alg) :
+    homogenize i₀ (map (algebraMap alg ℂ) q).totalDegree (map (algebraMap alg ℂ) q) ∈
+      polyIn σ alg :=
+  mem_polyIn.mpr (coeff_homogenize_mem i₀ _ fun m => by
+    rw [coeff_map]
+    exact (q.coeff m).2)
+
+theorem dehom_eq_zero_of_isGeneric {x w : E.G} (hx : IsGeneric E alg x) {i₀ : σ}
+    (hi₀ : (E.ι x).rep i₀ ≠ 0) (hwi₀ : (E.ι w).rep i₀ ≠ 0) {q : MvPolynomial σ alg}
+    (h : dehom (E.ι x).rep i₀ q = 0) : dehom (E.ι w).rep i₀ q = 0 := by
+  have hh := isHomogeneous_homogenize i₀ (le_refl (map (algebraMap alg ℂ) q).totalDegree)
+  have h1 := eval_homogenize_map hi₀ q
+  rw [h, mul_zero] at h1
+  have h2 := hx _ _ (homogenize_map_mem i₀ q) hh h1 w
+  rw [eval_homogenize_map hwi₀] at h2
+  exact (mul_eq_zero.mp h2).resolve_left (pow_ne_zero _ hwi₀)
+
+theorem rep_ne_zero_of_isGeneric {x w : E.G} (hw : IsGeneric E alg w) {i₀ : σ}
+    (hi₀ : (E.ι x).rep i₀ ≠ 0) : (E.ι w).rep i₀ ≠ 0 := by
+  intro h
+  apply hi₀
+  have := hw (X i₀) 1 (X_mem_polyIn i₀) (isHomogeneous_X ℂ i₀) (by simpa using h) x
+  simpa using this
+
+/-- Two points generic over `ℚ̄` are conjugate under `Aut(ℂ / ℚ̄)`. -/
+theorem exists_act_eq_of_isGeneric {x w : E.G} (hx : IsGeneric E alg x)
+    (hw : IsGeneric E alg w) : ∃ g : ℂ ≃+* ℂ, Fixes g alg ∧ act g (E.ι x) = E.ι w := by
+  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp (E.ι x).rep_ne_zero
+  replace hi₀ : (E.ι x).rep i₀ ≠ 0 := hi₀
+  have hwi₀ := rep_ne_zero_of_isGeneric hw hi₀
+  have hker : RingHom.ker (dehom (E.ι x).rep i₀) = RingHom.ker (dehom (E.ι w).rep i₀) := by
+    ext q
+    simp only [RingHom.mem_ker]
+    exact ⟨dehom_eq_zero_of_isGeneric hx hi₀ hwi₀, dehom_eq_zero_of_isGeneric hw hwi₀ hi₀⟩
+  have := countable_mvPolynomial_alg (σ := σ)
+  obtain ⟨g, hgq⟩ := exists_ringEquiv_of_ker_eq _ _ hker
   have hfix : Fixes g alg := fun c hc => by
     have := hgq (C ⟨c, hc⟩)
-    simpa [ix, iw] using this
-  have hgu : ∀ i, g (ux i) = uw i := fun i => by
-    have := hgq (X i)
-    simpa [ix, iw] using this
+    simpa [dehom] using this
+  have hgu : ∀ i, g ((E.ι x).rep i / (E.ι x).rep i₀) = (E.ι w).rep i / (E.ι w).rep i₀ :=
+    fun i => by simpa [dehom] using hgq (X i)
   refine ⟨g, hfix, ?_⟩
-  have hrx : (E.ι x).rep = (E.ι x).rep i₀ • ux := by
-    funext i
-    simp [ux, mul_div_cancel₀ _ hi₀]
-  have hrw : (E.ι w).rep = (E.ι w).rep i₀ • uw := by
-    funext i
-    simp [uw, mul_div_cancel₀ _ hwi₀]
   have hgi : g ((E.ι x).rep i₀) ≠ 0 := by simpa using hi₀
-  unfold act
+  rw [act]
   conv_rhs => rw [← PS.mk_rep (E.ι w)]
   rw [PS.mk_eq_mk_iff]
   refine ⟨Units.mk0 (g ((E.ι x).rep i₀) / (E.ι w).rep i₀) (div_ne_zero hgi hwi₀), ?_⟩
   funext i
-  rw [hrw]
-  conv_rhs => rw [hrx]
-  simp only [Pi.smul_apply, smul_eq_mul, Units.smul_def, Units.val_mk0, map_mul, hgu]
-  field_simp
+  have e := hgu i
+  rw [map_div₀, div_eq_div_iff hgi hwi₀] at e
+  simp only [Pi.smul_apply, Units.smul_def, Units.val_mk0, smul_eq_mul]
+  rw [div_mul_eq_mul_div, div_eq_iff hwi₀, mul_comm]
+  exact e.symm
 
 end
 

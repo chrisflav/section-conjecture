@@ -1,6 +1,6 @@
 import proofs.S8a.Main
 import proofs.S8b.HeightMap
-import proofs.S8b.Restrict
+import proofs.S8b.Poincare
 
 /-!
 # S8c. Masser's theorem for an embedded abelian variety (Masser 1984, §5)
@@ -47,7 +47,7 @@ theorem masser_embedded (E : ProjGroup σ) (hE : E.IsAbelian) (hQ : E.IsDefinedO
     ∃ c : ℝ, 0 < c ∧ ∃ κ : ℕ, ∀ D : ℕ, 1 ≤ D → ∀ P : E.G, PS.IsAlgPt (E.ι P) →
       PS.degree (E.ι P) ≤ D → ¬IsOfFinAddOrder P → c / (D : ℝ) ^ κ ≤ q P := by
   classical
-  obtain ⟨k, B, hc, hi, d, n, f, hn, hsum, hfac⟩ := Masser.poincare E hE hQ
+  obtain ⟨k, B, hc, hi, d, n, f, hn, hsum, hfac⟩ := S8b.poincare E hE hQ
   have hU := exists_uniformization E hM
   -- Lemma 16 for the projections
   have hL : ∀ i, ∃ C : ℝ, 0 < C ∧ ∀ x : E.G, PS.IsAlgPt (E.ι x) →

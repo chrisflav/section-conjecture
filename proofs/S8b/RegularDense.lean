@@ -1,5 +1,6 @@
 import proofs.S8b.RegularGeneric
 import Mathlib.RingTheory.Nullstellensatz
+import Mathlib.Analysis.Complex.Polynomial.Basic
 
 /-!
 # S8b (v). Regularity of the Poincaré projections: density of algebraic points
@@ -28,7 +29,7 @@ theorem exists_decomp (q : MvPolynomial σ ℂ) :
       ∀ a : Fin r → ℂ, (∀ i, a i ∈ alg) → ∑ i, a i * c i = 0 → ∀ i, a i = 0 := by
   classical
   set V : Submodule alg ℂ := Submodule.span alg (q.coeffs : Set ℂ)
-  haveI : FiniteDimensional alg V := FiniteDimensional.span_finset alg q.coeffs
+  have : FiniteDimensional alg V := FiniteDimensional.span_finset alg q.coeffs
   set b := Module.finBasis alg V
   set coord : Fin (Module.finrank alg V) → ℂ → ℂ := fun i z =>
     if h : z ∈ V then ((b.repr ⟨z, h⟩ i : alg) : ℂ) else 0
@@ -54,17 +55,17 @@ theorem exists_decomp (q : MvPolynomial σ ℂ) :
   · ext m
     simp only [coeff_sum, coeff_C_mul, hQc]
     by_cases hm : m ∈ q.support
-    · simp only [hm, if_true]
+    · simp only [if_pos hm]
       have hV : q.coeff m ∈ V :=
         Submodule.subset_span (coeff_mem_coeffs m (mem_support_iff.mp hm))
       have := congrArg Subtype.val (b.sum_repr ⟨q.coeff m, hV⟩)
       simp only [Submodule.coe_sum, Submodule.coe_smul] at this
-      rw [← this]
+      simp only [coord, dif_pos hV]
+      conv_lhs => rw [← this]
       refine Finset.sum_congr rfl fun i _ => ?_
-      simp only [coord, hV, dif_pos]
       rw [Algebra.smul_def, mul_comm]
       rfl
-    · simp only [hm, if_false, mul_zero, Finset.sum_const_zero]
+    · simp only [if_neg hm, mul_zero, Finset.sum_const_zero]
       exact (notMem_support_iff.mp hm)
   · intro a ha hsum i
     have hli := Fintype.linearIndependent_iff.mp b.linearIndependent
@@ -86,7 +87,7 @@ theorem exists_isAlgPt_ne_of_mem (hE : E.IsAbelian) (hQ : E.IsDefinedOverQbar)
     ∃ b : E.G, PS.IsAlgPt (E.ι b) ∧ eval (E.ι b).rep q ≠ 0 := by
   classical
   by_contra hcon
-  push_neg at hcon
+  push Not at hcon
   obtain ⟨⟨S, hSa, hSh, hS⟩, -⟩ := hQ
   have hcl : closure (Set.range E.ι) = Set.range E.ι := (show IsClosed _ from hE).closure_eq
   have hSv : ∀ s ∈ S, ∀ y : E.G, eval (E.ι y).rep s = 0 := by
@@ -94,7 +95,7 @@ theorem exists_isAlgPt_ne_of_mem (hE : E.IsAbelian) (hQ : E.IsDefinedOverQbar)
     have : E.ι y ∈ closure (Set.range E.ι) := subset_closure ⟨y, rfl⟩
     rw [hS] at this
     exact this s hs
-  haveI : IsAlgClosed alg := IsAlgClosure.isAlgClosed ℚ
+  have : IsAlgClosed alg := IsAlgClosure.isAlgClosed ℚ
   have hpre : ∀ p ∈ polyIn σ alg, ∃ p' : MvPolynomial σ alg, map (algebraMap alg ℂ) p' = p :=
     fun p hp => hp
   choose! pre hpre' using hpre
@@ -149,7 +150,7 @@ theorem exists_isAlgPt_ne_of_mem (hE : E.IsAbelian) (hQ : E.IsDefinedOverQbar)
   apply hy
   have := hspan y _ hN
   rw [map_pow, hpre' q hqa, map_pow] at this
-  exact pow_eq_zero_iff (by omega) |>.mp this
+  exact eq_zero_of_pow_eq_zero this
 
 /-- **Algebraic points are dense**: a form not vanishing on `E` does not vanish at some
 algebraic point of `E`. -/
@@ -170,7 +171,7 @@ theorem exists_isAlgPt_ne (hE : E.IsAbelian) (hQ : E.IsDefinedOverQbar)
     simp [map_sum]
   obtain ⟨i, y, hiy⟩ : ∃ i y, eval (E.ι y).rep (Q i) ≠ 0 := by
     by_contra h
-    push_neg at h
+    push Not at h
     obtain ⟨y, hy⟩ := hq'
     exact hy (by rw [hev]; simp [h])
   obtain ⟨b, hb, hbi⟩ := exists_isAlgPt_ne_of_mem hE hQ hn (hQh i) (hQa i) ⟨y, hiy⟩

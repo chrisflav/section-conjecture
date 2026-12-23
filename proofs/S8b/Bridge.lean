@@ -27,24 +27,30 @@ variable {σ : Type} [Fintype σ]
 
 variable (σ) in
 /-- A fixed linear order on `σ`. -/
-def lo : LinearOrder σ := LinearOrder.lift' (Fintype.equivFin σ) (Fintype.equivFin σ).injective
+@[instance_reducible] def lo : LinearOrder σ :=
+  LinearOrder.lift' (Fintype.equivFin σ) (Fintype.equivFin σ).injective
 
 attribute [local instance] lo
 
+open Classical in
+theorem nonempty_rep (x : PS σ) : (Finset.univ.filter fun i => x.rep i ≠ 0).Nonempty := by
+  obtain ⟨i, hi⟩ := Function.ne_iff.mp (rep_ne_zero x)
+  exact ⟨i, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hi⟩⟩
+
+open Classical in
 /-- The first index at which the coordinates of `x` do not vanish. -/
 def first (x : PS σ) : σ :=
-  (Finset.univ.filter fun i => x.rep i ≠ 0).min' (by
-    obtain ⟨i, hi⟩ := Function.ne_iff.mp (rep_ne_zero x)
-    exact ⟨i, by simpa using hi⟩)
+  (Finset.univ.filter fun i => x.rep i ≠ 0).min' (nonempty_rep x)
 
-theorem rep_first_ne_zero (x : PS σ) : x.rep (first x) ≠ 0 := by
-  have := Finset.min'_mem (Finset.univ.filter fun i => x.rep i ≠ 0) _
-  simpa using this
+open Classical in
+theorem rep_first_ne_zero (x : PS σ) : x.rep (first x) ≠ 0 :=
+  (Finset.mem_filter.mp (Finset.min'_mem _ (nonempty_rep x))).2
 
+open Classical in
 theorem rep_eq_zero_of_lt_first (x : PS σ) {j : σ} (hj : j < first x) : x.rep j = 0 := by
   by_contra h
-  have := Finset.min'_le (Finset.univ.filter fun i => x.rep i ≠ 0) j (by simpa using h)
-  exact absurd hj (not_lt.mpr this)
+  exact absurd hj (not_lt.mpr (Finset.min'_le _ j
+    (Finset.mem_filter.mpr ⟨Finset.mem_univ _, h⟩)))
 
 /-- Normalized homogeneous coordinates. -/
 def ncoord (x : PS σ) : σ → ℂ := fun i => x.rep i / x.rep (first x)
@@ -88,7 +94,7 @@ theorem eval_ncoord_eq_zero_iff {p : MvPolynomial σ ℂ} {n : ℕ} (hp : p.IsHo
 variable (E : ProjGroup σ) (hE : E.IsAbelian)
 
 /-- The image of `E` as an `SAV.PV`. -/
-def toPV : SAV.PV where
+abbrev toPV : SAV.PV where
   pts := E.G
   ι := σ
   coord x := ncoord (E.ι x)
@@ -102,18 +108,20 @@ def toPV : SAV.PV where
       refine hpy ?_
       rw [eval_rep_eq_zero_iff hp]
       refine hv n p hp fun x => ?_
-      change eval (ncoord (E.ι x)) p = 0
       rw [eval_ncoord_eq_zero_iff hp]
       by_contra h
       exact hps _ h ⟨x, rfl⟩
     obtain ⟨x, hx⟩ := hy
-    exact ⟨x, by change ncoord (E.ι x) = u; rw [hx, ncoord_mk]⟩
+    exact ⟨x, by rw [hx, ncoord_mk hu]⟩
 
 theorem toPV_coord (x : E.G) : (toPV E hE).coord x = ncoord (E.ι x) := rfl
 
 /-- The Zariski topology of `toPV` is induced from `ℙ^σ`. -/
 theorem top_eq : (toPV E hE).top = TopologicalSpace.induced E.ι inferInstance := by
-  change _ = TopologicalSpace.induced E.ι (TopologicalSpace.generateFrom _)
+  change TopologicalSpace.generateFrom
+      {s | ∃ d f, f ∈ (toPV E hE).forms d ∧ s = Function.support f} =
+    TopologicalSpace.induced E.ι (TopologicalSpace.generateFrom
+      {U | ∃ (p : MvPolynomial σ ℂ) (n : ℕ), p.IsHomogeneous n ∧ U = {x | eval x.rep p ≠ 0}})
   rw [induced_generateFrom_eq]
   congr 1
   ext s
@@ -122,13 +130,13 @@ theorem top_eq : (toPV E hE).top = TopologicalSpace.induced E.ι inferInstance :
     obtain ⟨p, hp, rfl⟩ := (toPV E hE).mem_forms.mp hf
     refine ⟨{y | eval y.rep p ≠ 0}, ⟨p, d, hp, rfl⟩, ?_⟩
     ext x
-    simp only [Set.mem_preimage, Set.mem_setOf_eq, Function.mem_support, SAV.PV.ev_apply]
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, Function.mem_support]
     change ¬_ ↔ ¬eval (ncoord (E.ι x)) p = 0
     rw [eval_ncoord_eq_zero_iff hp]
   · rintro ⟨_, ⟨p, n, hp, rfl⟩, rfl⟩
     refine ⟨n, (toPV E hE).ev p, (toPV E hE).ev_mem hp, ?_⟩
     ext x
-    simp only [Set.mem_preimage, Set.mem_setOf_eq, Function.mem_support, SAV.PV.ev_apply]
+    simp only [Set.mem_preimage, Set.mem_ofPred_eq, Function.mem_support]
     change ¬_ ↔ ¬eval (ncoord (E.ι x)) p = 0
     rw [eval_ncoord_eq_zero_iff hp]
 
@@ -146,7 +154,7 @@ theorem isClosed_iff {s : Set E.G} : (toPV E hE).IsClosed s ↔ IsClosed (E.ι '
 
 theorem isIrreducible_iff {s : Set E.G} :
     @IsIrreducible _ (toPV E hE).top s ↔ IsIrreducible (E.ι '' s) := by
-  letI : TopologicalSpace E.G := (toPV E hE).top
+  let : TopologicalSpace E.G := (toPV E hE).top
   have hc : Continuous E.ι := by
     rw [continuous_iff_le_induced]
     exact (top_eq E hE).le
@@ -184,7 +192,7 @@ abbrev biw (σ τ : Type) : σ ⊕ τ → ℕ × ℕ :=
 theorem weight_biw {τ : Type} [Fintype τ] (m : σ ⊕ τ →₀ ℕ) :
     Finsupp.weight (biw σ τ) m = (∑ i, m (Sum.inl i), ∑ j, m (Sum.inr j)) := by
   rw [Finsupp.weight_apply, Finsupp.sum_fintype _ _ (by simp), Fintype.sum_sum_type]
-  ext <;> simp
+  ext <;> simp [Prod.fst_sum, Prod.snd_sum]
 
 /-- Bihomogeneous polynomials of bidegree `(D, D)` are forms on the Segre product. -/
 theorem bihom_mem_forms (X Y : SAV.PV) {H : MvPolynomial (X.ι ⊕ Y.ι) ℂ} {D : ℕ}
@@ -197,9 +205,10 @@ theorem bihom_mem_forms (X Y : SAV.PV) {H : MvPolynomial (X.ι ⊕ Y.ι) ℂ} {D
     rw [Finset.sum_apply, eval_eq]
     refine Finset.sum_congr rfl fun m _ => ?_
     congr 1
-    rw [← Finset.prod_subset (Finset.subset_univ m.support) fun k _ hk => by
-      rw [Finsupp.notMem_support_iff.mp hk, pow_zero], Fintype.prod_sum_type]
-    rfl
+    rw [Finset.prod_subset (Finset.subset_univ m.support) ?_, Fintype.prod_sum_type]
+    · rfl
+    · intro k _ hk
+      rw [Finsupp.notMem_support_iff.mp hk, pow_zero]
   rw [hsum]
   refine Submodule.sum_mem _ fun m hm => ?_
   have hw := hH (mem_support_iff.mp hm)
@@ -210,26 +219,26 @@ theorem bihom_mem_forms (X Y : SAV.PV) {H : MvPolynomial (X.ι ⊕ Y.ι) ℂ} {D
         m (Sum.inl i)) (fun i => m (Sum.inl i)) fun i _ => isHomogeneous_X_pow _ _
       rwa [hw.1] at this
     · funext x
-      simp [SAV.PV.ev_apply, eval_prod]
+      simp [SAV.PV.ev_apply]
   have h2 : (fun y : Y => ∏ j, Y.coord y j ^ m (Sum.inr j)) ∈ Y.forms D := by
     refine Y.mem_forms.mpr ⟨∏ j, MvPolynomial.X j ^ m (Sum.inr j), ?_, ?_⟩
     · have := IsHomogeneous.prod Finset.univ (fun j => (MvPolynomial.X j : MvPolynomial Y.ι ℂ) ^
         m (Sum.inr j)) (fun j => m (Sum.inr j)) fun j _ => isHomogeneous_X_pow _ _
       rwa [hw.2] at this
     · funext y
-      simp [SAV.PV.ev_apply, eval_prod]
+      simp [SAV.PV.ev_apply]
   exact Submodule.smul_mem _ (H.coeff m) (SAV.PV.prod_mem X Y h1 h2)
 
 /-- A complete system of forms gives a regular map. -/
 theorem reg_of_isLocalMap {τ : Type} [Fintype τ] {E' : ProjGroup τ} (hE' : E'.IsAbelian)
     {P : ℂ → Prop} {d : ℕ} {f : E.G → E'.G} (hf : IsLocalMap P d E.ι E'.ι f) :
     (toPV E hE).Reg (toPV E' hE') f := by
-  letI := lo τ
+  let := lo τ
   obtain ⟨J, _, F, -, hhom, hcov, hrep⟩ := hf
   intro x₀
   obtain ⟨j, hj⟩ := hcov x₀
   have hscale : ∀ x i, eval (ncoord (E.ι x)) (F j i) =
-      (E.ι x).rep (first (E.ι x)) ⁻¹ ^ d * eval (E.ι x).rep (F j i) := fun x i => by
+      ((E.ι x).rep (first (E.ι x)))⁻¹ ^ d * eval (E.ι x).rep (F j i) := fun x i => by
     rw [ncoord_eq_smul, Masser.Hilbert.eval_smul_of_isHomogeneous (hhom j i)]
   -- the value of the system at `x` is a multiple of the normalized coordinates of `f x`
   have hval : ∀ x, (fun i => eval (ncoord (E.ι x)) (F j i)) =
@@ -254,7 +263,8 @@ theorem reg_of_isLocalMap {τ : Type} [Fintype τ] {E' : ProjGroup τ} (hE' : E'
   refine ⟨d, fun x => eval (ncoord (E.ι x)) (F j (first (E'.ι (f x)))), ?_, fun i => ?_⟩
   · have h1 := hval x₀
     intro h
-    rw [h, zero_smul] at h1
+    have h' : eval (ncoord (E.ι x₀)) (F j (first (E'.ι (f x₀)))) = 0 := h
+    rw [h', zero_smul] at h1
     apply hj
     funext i
     have := congrFun h1 i
@@ -281,11 +291,11 @@ theorem reg_of_isLocalLaw {P : ℂ → Prop}
     F j i * MvPolynomial.X (Sum.inl l) ^ b * MvPolynomial.X (Sum.inr l') ^ a
   have hG : ∀ i, (G i).IsWeightedHomogeneous (biw σ σ) (a + b, a + b) := by
     intro i
-    have h1 := ((hhom j i).mul (isWeightedHomogeneous_X ℂ (biw σ σ) (Sum.inl l)).pow b).mul
+    have h1 := ((hhom j i).mul ((isWeightedHomogeneous_X ℂ (biw σ σ) (Sum.inl l)).pow b)).mul
       ((isWeightedHomogeneous_X ℂ (biw σ σ) (Sum.inr l')).pow a)
     convert h1 using 1
-    simp [biw]
-  let c : E.G → ℂ := fun x => (E.ι x).rep (first (E.ι x)) ⁻¹
+    simp [biw, add_comm]
+  let c : E.G → ℂ := fun x => ((E.ι x).rep (first (E.ι x)))⁻¹
   have hscale : ∀ x y i, eval (Sum.elim (ncoord (E.ι x)) (ncoord (E.ι y))) (F j i) =
       (c x ^ a * c y ^ b) * eval (Sum.elim (E.ι x).rep (E.ι y).rep) (F j i) := fun x y i => by
     rw [ncoord_eq_smul, ncoord_eq_smul, eval_sumElim_smul (hhom j i)]
@@ -324,7 +334,7 @@ theorem reg_of_isLocalLaw {P : ℂ → Prop}
     apply hj
     funext i
     have := congrFun h1 i
-    simp only [ev2, hscale, Pi.zero_apply, mul_eq_zero, pow_eq_zero_iff', inv_eq_zero] at this
+    simp only [ev2, hscale, Pi.zero_apply, mul_eq_zero, pow_eq_zero_iff'] at this
     simpa [c, rep_first_ne_zero] using this
   · have hmem := bihom_mem_forms (toPV E hE) (toPV E hE) (hG i)
     convert hmem using 1
@@ -338,13 +348,15 @@ theorem reg_of_isLocalLaw {P : ℂ → Prop}
     ring
 
 /-- The point-set abelian variety of an abelian `ProjGroup`. -/
-def toAV : SAV.AV where
+abbrev toAV : SAV.AV where
   toPV := toPV E hE
   add := E.grp
   irred := by
     change @IrreducibleSpace _ (toPV E hE).top
-    rw [← @isIrreducible_univ_iff _ (toPV E hE).top, isIrreducible_iff E hE, Set.image_univ]
-    exact E.isIrreducible
+    rw [@irreducibleSpace_def _ (toPV E hE).top]
+    exact (isIrreducible_iff E hE (s := Set.univ)).mpr (by
+      rw [Set.image_univ]
+      exact E.isIrreducible)
   reg_add := reg_of_isLocalLaw E hE E.addLaw
   reg_neg := by
     obtain ⟨d, hd⟩ := E.negLaw

@@ -45,7 +45,8 @@ theorem gal_ne_zero (g : AutC) {τ : Type} {u : τ → ℂ} (hu : u ≠ 0) : g �
   have := congrFun h i
   simpa using this
 
-theorem mk_smul_eq {u : σ → ℂ} (hu : u ≠ 0) {c : ℂ} (hc : c ≠ 0) (h : c • u ≠ 0) :
+omit [Fintype σ] in
+theorem mk_smul_eq {u : σ → ℂ} (hu : u ≠ 0) {c : ℂ} (h : c • u ≠ 0) :
     PS.mk (c • u) h = PS.mk u hu :=
   (Projectivization.mk_eq_mk_iff' ℂ _ _ h hu).mpr ⟨c, rfl⟩
 
@@ -55,12 +56,16 @@ theorem ncoord_mk_gal (g : AutC) {u : σ → ℂ} (hu : u ≠ 0) :
   rw [← ncoord_mk hn]
   congr 1
   obtain ⟨a, ha⟩ := exists_rep_eq_smul (x := PS.mk u hu) rfl
+  have ht : ((PS.mk u hu).rep (first (PS.mk u hu)))⁻¹ * a ≠ 0 :=
+    mul_ne_zero (inv_ne_zero (rep_first_ne_zero _)) a.ne_zero
+  have hw : ncoord (PS.mk u hu) = (((PS.mk u hu).rep (first (PS.mk u hu)))⁻¹ * a) • u := by
+    rw [ncoord_eq_smul, ha, Units.smul_def, smul_smul]
   refine (Projectivization.mk_eq_mk_iff' ℂ _ _ _ _).mpr
-    ⟨g ((PS.mk u hu).rep (first (PS.mk u hu)))⁻¹ * g a, ?_⟩
+    ⟨(g (((PS.mk u hu).rep (first (PS.mk u hu)))⁻¹ * a))⁻¹, ?_⟩
+  rw [hw]
   funext i
-  simp only [ncoord_eq_smul, ha, Function.comp_apply, Pi.smul_apply, Units.smul_def,
-    smul_eq_mul, map_mul]
-  ring
+  simp only [Function.comp_apply, Pi.smul_apply, smul_eq_mul, map_mul]
+  rw [← map_mul, ← mul_assoc, inv_mul_cancel₀ ((map_ne_zero g).mpr ht), one_mul]
 
 /-! ## `toAV` is defined over a number field -/
 
@@ -111,7 +116,7 @@ theorem exists_defined (hQ : E.IsDefinedOverQbar) :
       rw [← eval_ncoord_eq_zero_iff hn, ncoord_mk hu, eval_gal hg (hSF p hp),
         (eval_ncoord_eq_zero_iff hn _).mpr h1, map_zero]
     obtain ⟨y, hy⟩ := hy
-    exact ⟨y, by change ncoord (E.ι y) = _; rw [hy, ncoord_mk hu]; rfl⟩
+    exact ⟨y, by change ncoord (E.ι y) = _; rw [hy, ncoord_mk hu]⟩
   refine SAV.PV.Defined.up (X := toAV E hE) hp fun g hg x y => ?_
   have hst := hp hg
   have hact : ∀ z : E.G, ncoord (E.ι ((toPV E hE).act g z)) = g ∘ ncoord (E.ι z) :=
@@ -122,8 +127,8 @@ theorem exists_defined (hQ : E.IsDefinedOverQbar) :
   obtain ⟨j, hj⟩ := hcov x' y'
   let N : E.G → E.G → σ → ℂ := fun p q i =>
     eval (Sum.elim (ncoord (E.ι p)) (ncoord (E.ι q))) (Fp j i)
-  have hscale : ∀ p q, N p q = ((E.ι p).rep (first (E.ι p)))⁻¹ ^ a *
-      ((E.ι q).rep (first (E.ι q)))⁻¹ ^ b • fun i =>
+  have hscale : ∀ p q, N p q = (((E.ι p).rep (first (E.ι p)))⁻¹ ^ a *
+      ((E.ι q).rep (first (E.ι q)))⁻¹ ^ b) • fun i =>
         eval (Sum.elim (E.ι p).rep (E.ι q).rep) (Fp j i) := fun p q => by
     funext i
     simp only [N, ncoord_eq_smul, Pi.smul_apply, smul_eq_mul]
@@ -138,18 +143,17 @@ theorem exists_defined (hQ : E.IsDefinedOverQbar) :
       intro h0
       apply h
       rw [hscale, h0, smul_zero]
-    rw [← hlaw p q j hV]
-    simp_rw [hscale p q]
-    exact mk_smul_eq hV (hsc0 p q) _
+    exact ((Projectivization.mk_eq_mk_iff' ℂ _ _ h hV).mpr ⟨_, (hscale p q).symm⟩).trans
+      (hlaw p q j hV)
   have hgN : N x' y' = g ∘ N x y := by
+    have hs : Sum.elim (ncoord (E.ι x')) (ncoord (E.ι y')) =
+        g ∘ Sum.elim (ncoord (E.ι x)) (ncoord (E.ι y)) := by
+      funext k
+      rcases k with k | k <;>
+        simp only [Sum.elim_inl, Sum.elim_inr, Function.comp_apply] <;> exact congrFun (hact _) k
     funext i
     simp only [N, Function.comp_apply]
-    rw [← eval_gal hg (hFF j i)]
-    congr 1
-    funext k
-    rcases k with k | k
-    · simp [hact]
-    · simp [hact]
+    rw [hs, eval_gal hg (hFF j i)]
   have hN' : N x' y' ≠ 0 := by
     rw [hscale]
     exact smul_ne_zero (hsc0 _ _) hj
@@ -157,7 +161,8 @@ theorem exists_defined (hQ : E.IsDefinedOverQbar) :
     intro h0
     apply hN'
     rw [hgN, h0]
-    rfl
+    funext i
+    simp
   apply (toPV E hE).coord_injective
   change ncoord (E.ι _) = ncoord (E.ι _)
   rw [hact, ← hlawN x' y' hN', ← hlawN x y hN]
@@ -166,13 +171,12 @@ theorem exists_defined (hQ : E.IsDefinedOverQbar) :
 
 /-! ## Restrictions are defined over `ℚ̄` -/
 
-variable {E hE}
-
-theorem goodSubgroup_of {B : AddSubgroup E.G} (hc : IsClosed (E.ι '' B))
-    (hi : IsIrreducible (E.ι '' B)) : (toAV E hE).GoodSubgroup B :=
+theorem goodSubgroup_of {E : ProjGroup σ} {hE : E.IsAbelian} {B : AddSubgroup E.G}
+    (hc : IsClosed (E.ι '' B)) (hi : IsIrreducible (E.ι '' B)) : (toAV E hE).GoodSubgroup B :=
   ⟨(isClosed_iff E hE).mpr hc, (isIrreducible_iff E hE).mpr hi⟩
 
-theorem isDefinedOverQbar_restrict (hQ : E.IsDefinedOverQbar) {B : AddSubgroup E.G}
+theorem isDefinedOverQbar_restrict {E : ProjGroup σ} (hE : E.IsAbelian)
+    (hQ : E.IsDefinedOverQbar) {B : AddSubgroup E.G}
     (hc : IsClosed (E.ι '' B)) (hi : IsIrreducible (E.ι '' B)) :
     (E.restrict B hc hi).IsDefinedOverQbar := by
   classical
@@ -183,7 +187,7 @@ theorem isDefinedOverQbar_restrict (hQ : E.IsDefinedOverQbar) {B : AddSubgroup E
   refine ⟨⟨h.av.toPV.equations, fun p hp' m => ?_, fun p hp' => ?_, ?_⟩, ?_, ?_, ?_⟩
   · exact isAlgebraic_of_mem (hp.coeff_equations hp' m)
   · exact SAV.PV.equations_homogeneous hp'
-  · rw [range_restrict_ι, hc.closure_eq]
+  · rw [E.range_restrict_ι B hc hi, hc.closure_eq]
     ext y
     constructor
     · rintro ⟨b, hb, rfl⟩ p hp'
@@ -199,9 +203,11 @@ theorem isDefinedOverQbar_restrict (hQ : E.IsDefinedOverQbar) {B : AddSubgroup E
       exact ⟨b, hb, ncoord_injective hx⟩
   · exact hQ.2.1
   · obtain ⟨J, hJ, a, b, F, hP, hh, hne, hrep⟩ := hQ.2.2.1
-    exact ⟨J, hJ, a, b, F, hP, hh, fun x y => hne x y, fun x y j h => hrep x y j h⟩
+    exact ⟨J, hJ, a, b, F, hP, hh, fun x y => hne (show B from x).1 (show B from y).1,
+      fun x y j h => hrep (show B from x).1 (show B from y).1 j h⟩
   · obtain ⟨d, J, hJ, F, hP, hh, hne, hrep⟩ := hQ.2.2.2
-    exact ⟨d, J, hJ, F, hP, hh, fun x => hne x, fun x j h => hrep x j h⟩
+    exact ⟨d, J, hJ, F, hP, hh, fun x => hne (show B from x).1,
+      fun x j h => hrep (show B from x).1 j h⟩
 
 /-! ## Simplicity -/
 
@@ -209,26 +215,29 @@ theorem isDefinedOverQbar_restrict (hQ : E.IsDefinedOverQbar) {B : AddSubgroup E
 def SimpleIn {X : SAV.AV} (H : AddSubgroup X) : Prop :=
   ∀ J : AddSubgroup X, X.IsClosed J → J ≤ H → (J : Set X).Finite ∨ J = H
 
-theorem isSimple_restrict {B : AddSubgroup E.G} (hc : IsClosed (E.ι '' B))
-    (hi : IsIrreducible (E.ι '' B)) (hs : SimpleIn (X := toAV E hE) B) :
+theorem isSimple_restrict {E : ProjGroup σ} {hE : E.IsAbelian} {B : AddSubgroup E.G}
+    (hc : IsClosed (E.ι '' B)) (hi : IsIrreducible (E.ι '' B))
+    (hs : SimpleIn (X := toAV E hE) B) :
     (E.restrict B hc hi).IsSimple := by
-  refine ⟨restrict_isAbelian hc hi, fun H ⟨Z, hZ, hHZ⟩ => ?_⟩
-  have hJ : IsClosed (E.ι '' (H.map B.subtype)) := by
-    have : E.ι '' (H.map B.subtype) = E.ι '' B ∩ Z := by
-      rw [← range_restrict_ι (hc := hc) (hi := hi), ← hHZ, AddSubgroup.coe_map,
-        Set.image_image]
+  refine ⟨E.restrict_isAbelian B hc hi, fun H ⟨Z, hZ, hHZ⟩ => ?_⟩
+  let H' : AddSubgroup B := H
+  have hJ : IsClosed (E.ι '' (H'.map B.subtype)) := by
+    have : E.ι '' (H'.map B.subtype) = E.ι '' B ∩ Z := by
+      rw [← E.range_restrict_ι B hc hi, ← hHZ, AddSubgroup.coe_map, Set.image_image]
       rfl
     rw [this]
     exact hc.inter hZ
-  rcases hs _ ((isClosed_iff E hE).mpr hJ) (AddSubgroup.map_subtype_le H) with h | h
+  rcases hs _ ((isClosed_iff E hE).mpr hJ) (AddSubgroup.map_subtype_le H') with h | h
   · left
     rw [AddSubgroup.coe_map] at h
     exact h.of_finite_image B.subtype_injective.injOn
   · right
     refine eq_top_iff.mpr fun x _ => ?_
-    have : (x : E.G) ∈ H.map B.subtype := h ▸ x.2
+    have : (show B from x).1 ∈ H'.map B.subtype := by
+      rw [h]
+      exact (show B from x).2
     obtain ⟨y, hy, he⟩ := this
-    rwa [Subtype.ext he] at hy
+    exact (Subtype.ext he : y = x) ▸ hy
 
 end
 

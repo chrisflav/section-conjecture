@@ -89,9 +89,9 @@ variable {σ : Type} [Fintype σ] {E : ProjGroup σ} (U : Uniformization E)
 theorem contDiff_eval_theta (hθ : ∀ i, ContDiff ℂ 1 fun z => U.θ z i)
     (p : MvPolynomial σ ℂ) : ContDiff ℂ 1 fun z => eval (U.θ z) p := by
   induction p using MvPolynomial.induction_on with
-  | C a => simpa using contDiff_const (c := a)
-  | add p q hp hq => simpa using hp.add hq
-  | mul_X p i hp => simpa using hp.mul (hθ i)
+  | C a => simp only [eval_C]; exact contDiff_const
+  | add p q hp hq => simp only [map_add]; exact hp.add hq
+  | mul_X p i hp => simp only [map_mul, eval_X]; exact hp.mul (hθ i)
 
 theorem eval_aeval_eq {τ : Type*} (v : σ → ℂ) (ℓ : τ → MvPolynomial σ ℂ)
     (q : MvPolynomial τ ℂ) : eval v (aeval ℓ q) = eval (fun j => eval v (ℓ j)) q := by
@@ -152,7 +152,7 @@ theorem g_le_dim_of_contDiff (hθ : ∀ i, ContDiff ℂ 1 fun z => U.θ z i) :
     have hw0 : eval w (Polynomial.eval₂ (aeval ℓ).toRingHom (X i) Q) = 0 := by
       obtain ⟨a, ha⟩ := PS.exists_rep_eq_smul (U.coords z)
       have : w = ((L 0 z)⁻¹ * (a : ℂ)⁻¹) • (E.ι (U.exp z)).rep := by
-        rw [ha, smul_smul, mul_assoc, inv_mul_cancel₀ a.ne_zero, mul_one]
+        rw [ha, Units.smul_def, smul_smul, mul_assoc, inv_mul_cancel₀ a.ne_zero, mul_one]
       rw [this]
       exact S5b.eval_smul_eq_zero hR ⟨_, rfl⟩ _
     rw [Polynomial.hom_eval₂, ← Polynomial.eval_map] at hw0
@@ -177,7 +177,7 @@ theorem g_le_dim_of_contDiff (hθ : ∀ i, ContDiff ℂ 1 fun z => U.θ z i) :
     funext i
     have hT : (Q i |>.map (eval (Fin.cons 1 (Φ z₀)))).rootSet ℂ |>.Finite :=
       Polynomial.rootSet_finite _ _
-    refine (isPreconnected_ball (x := (0 : ℂ)) (ε := ε)).constant_of_mapsTo
+    refine (convex_ball (0 : ℂ) ε).isPreconnected.constant_of_mapsTo
       (f := fun s => wf (γ s) i) (T := (Q i |>.map (eval (Fin.cons 1 (Φ z₀)))).rootSet ℂ)
       hT.isDiscrete ?_ ?_ (Metric.mem_ball.mpr (by simpa [dist_zero_right] using hs))
       (Metric.mem_ball_self hε) |>.trans ?_
@@ -206,8 +206,10 @@ theorem g_le_dim_of_contDiff (hθ : ∀ i, ContDiff ℂ 1 fun z => U.θ z i) :
       have := congrFun hw i
       simp only [wf] at this
       simp only [Pi.smul_apply, smul_eq_mul]
-      field_simp at this ⊢
-      linear_combination this
+      calc U.θ (γ s) i = L 0 (γ s) * ((L 0 (γ s))⁻¹ * U.θ (γ s) i) :=
+            (mul_inv_cancel_left₀ hsU _).symm
+        _ = L 0 (γ s) * ((L 0 z₀)⁻¹ * U.θ z₀ i) := by rw [this]
+        _ = L 0 (γ s) / L 0 z₀ * U.θ z₀ i := by ring
     have h2 : E.ι (U.exp (γ s)) = E.ι (U.exp z₀) := by
       rw [← U.coords, ← U.coords]
       refine (PS.mk_eq_mk_iff _ _).mpr ⟨Units.mk0 (L 0 (γ s) / L 0 z₀)
@@ -220,10 +222,9 @@ theorem g_le_dim_of_contDiff (hθ : ∀ i, ContDiff ℂ 1 fun z => U.θ z i) :
   obtain ⟨-, -, -, hc0⟩ := hγ 0 (by simpa using hε)
   rw [Metric.continuousAt_iff] at hc0
   obtain ⟨η, hη, hηγ⟩ := hc0 δ hδ
-  set t : ℝ := min ε η / 2
-  have ht0 : 0 < t := by positivity
-  have htε : t < ε := by have := min_le_left ε η; linarith
-  have htη : t < η := by have := min_le_right ε η; linarith
+  obtain ⟨t, ht0, htε, htη⟩ : ∃ t : ℝ, 0 < t ∧ t < ε ∧ t < η :=
+    ⟨min ε η / 2, by positivity, by linarith [min_le_left ε η, lt_min hε hη],
+      by linarith [min_le_right ε η, lt_min hε hη]⟩
   have hnorm : ‖(t : ℂ)‖ = t := by simp [abs_of_pos ht0]
   have hs : ‖(t : ℂ)‖ < ε := by rw [hnorm]; exact htε
   obtain ⟨-, -, hne, -⟩ := hγ t hs

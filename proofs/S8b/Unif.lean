@@ -412,8 +412,8 @@ theorem exists_cocompact (hc : IsClosed (E.ι '' B))
       (hfin.mem_toFinset.mpr hd)
 
 /-- **Uniformization of an abelian subvariety.** -/
-theorem nonempty_uniformization_restrict (hU : Nonempty (Uniformization E)) (hc : IsClosed (E.ι '' B))
-    (hi : IsIrreducible (E.ι '' B))
+theorem nonempty_uniformization_restrict (hU : Nonempty (Uniformization E))
+    (hc : IsClosed (E.ι '' B)) (hi : IsIrreducible (E.ι '' B))
     (hdiv : ∀ n : ℕ, 0 < n → ∀ b ∈ B, ∃ b' ∈ B, n • b' = b) :
     Nonempty (Uniformization (E.restrict B hc hi)) := by
   classical

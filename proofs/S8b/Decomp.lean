@@ -95,16 +95,16 @@ theorem isDec_append {H H₁ K₁ : AddSubgroup G} {k₁ k₂ : ℕ} {B₁ : Fin
     refine (hfin.image fun p => Fin.append p.1 p.2).subset fun v hv => ?_
     set v₁ : Fin k₁ → G := fun i => v (Fin.castAdd k₂ i)
     set v₂ : Fin k₂ → G := fun i => v (Fin.natAdd k₁ i)
-    have hv : Fin.append v₁ v₂ = v := Fin.append_castAdd_natAdd
+    have happ : Fin.append v₁ v₂ = v := Fin.append_castAdd_natAdd
     have hm₁ : ∀ i, v₁ i ∈ B₁ i := fun i => by simpa using hv.1 (Fin.castAdd k₂ i)
     have hm₂ : ∀ i, v₂ i ∈ B₂ i := fun i => by simpa using hv.1 (Fin.natAdd k₁ i)
-    have h0 : ∑ i, v₁ i + ∑ i, v₂ i = 0 := by rw [← hsum, hv, hv.2]
+    have h0 : ∑ i, v₁ i + ∑ i, v₂ i = 0 := by rw [← hsum, happ, hv.2]
     have hf₁ : ∑ i, v₁ i ∈ H₁ := AddSubgroup.sum_mem _ fun i _ => h₁.1 i (hm₁ i)
     have hf₂ : ∑ i, v₁ i ∈ K₁ := by
       rw [eq_neg_of_add_eq_zero_left h0]
       exact neg_mem (AddSubgroup.sum_mem _ fun i _ => h₂.1 i (hm₂ i))
     refine ⟨(v₁, v₂), Set.mem_biUnion (x := ∑ i, v₁ i) ⟨hf₁, hf₂⟩
-      ⟨⟨hm₁, rfl⟩, ⟨hm₂, (eq_neg_of_add_eq_zero_right h0)⟩⟩, hv⟩
+      ⟨⟨hm₁, rfl⟩, ⟨hm₂, (eq_neg_of_add_eq_zero_right h0)⟩⟩, happ⟩
 
 theorem card_torsion_eq {A : Type*} [AddCommGroup A] (φ : A →+ G) (hφ : Function.Injective φ) :
     Nat.card (nsmulAddMonoidHom 2 : A →+ A).ker =
@@ -133,16 +133,16 @@ def tors (H : AddSubgroup X) : ℕ := Nat.card ↥(H ⊓ X.torsion 2)
 theorem good_addSubgroupOf (h : X.GoodSubgroup H) {J : AddSubgroup X}
     (hJ : X.GoodSubgroup J) (hle : J ≤ H) :
     h.av.GoodSubgroup (J.addSubgroupOf H) := by
-  letI := X.top
-  letI : TopologicalSpace h.av := h.av.top
+  let := X.top
+  let : TopologicalSpace h.av := h.av.top
   have he := X.sub_embedding h.closed
   exact ⟨hJ.closed.preimage he.continuous,
     isIrreducible_preimage he.isInducing hJ.irred fun x hx => ⟨⟨x, hle hx⟩, rfl⟩⟩
 
 theorem good_map (h : X.GoodSubgroup H) {K : AddSubgroup h.av} (hK : h.av.GoodSubgroup K) :
     X.GoodSubgroup ((K : AddSubgroup H).map H.subtype) := by
-  letI := X.top
-  letI : TopologicalSpace h.av := h.av.top
+  let := X.top
+  let : TopologicalSpace h.av := h.av.top
   have he := X.sub_embedding h.closed
   have hce : IsClosedEmbedding (Subtype.val : h.av → X) :=
     ⟨he, by rw [Subtype.range_coe]; exact h.closed⟩
@@ -167,10 +167,9 @@ theorem card_torsion_av_av (h : X.GoodSubgroup H) {K : AddSubgroup h.av}
   exact this
 
 theorem good_top : X.GoodSubgroup ⊤ := by
-  letI := X.top
+  let := X.top
   refine ⟨isClosed_univ, ?_⟩
-  have := X.irred
-  exact isIrreducible_univ X
+  exact @IrreducibleSpace.isIrreducible_univ _ X.top X.irred
 
 /-- Abelian subvarieties are sums of simple ones. -/
 theorem dec_aux (m : ℕ) : ∀ H : AddSubgroup X, X.GoodSubgroup H → tors H = m →
@@ -188,7 +187,7 @@ theorem dec_aux (m : ℕ) : ∀ H : AddSubgroup X, X.GoodSubgroup H → tors H =
   have hH₁f : ¬ (H₁ : Set X).Finite := by
     intro hf
     have : Finite ↥H₁ := hf.to_subtype
-    exact hJf (Set.toFinite (J : Set X) (h := SAV.finite_of_relIndex hle hi this))
+    exact hJf (@Set.toFinite _ (J : Set X) (SAV.finite_of_relIndex hle hi this))
   have hH₁ne : H₁ ≠ H := by
     rintro rfl
     exact hJne (le_antisymm hJH hle)
@@ -244,8 +243,8 @@ theorem dec : ∃ (k : ℕ) (B : Fin k → AddSubgroup X), (∀ i, X.GoodSubgrou
 /-! ## Sums of abelian subvarieties -/
 
 theorem good_bot : X.GoodSubgroup ⊥ := by
-  letI := X.top
-  haveI := X.toPV.t1Space
+  let := X.top
+  have := X.toPV.t1Space
   refine ⟨?_, ?_⟩
   · rw [AddSubgroup.coe_bot]
     exact isClosed_singleton
@@ -254,7 +253,7 @@ theorem good_bot : X.GoodSubgroup ⊥ := by
 
 theorem good_sup {H K : AddSubgroup X} (h : X.GoodSubgroup H) (k : X.GoodSubgroup K) :
     X.GoodSubgroup (H ⊔ K) := by
-  letI := X.top
+  let := X.top
   refine ⟨AV.isClosed_sup h.closed k.closed, ?_⟩
   have e : ((H ⊔ K : AddSubgroup X) : Set X) = Set.image2 (· + ·) H K := by
     ext x
@@ -291,7 +290,7 @@ theorem mem_finsetSup {k : ℕ} {B : Fin k → AddSubgroup X} (s : Finset (Fin k
     · rw [Finset.sum_insert ha, Function.update_self]
       congr 1
       refine Finset.sum_congr rfl fun i hi => ?_
-      rw [Function.update_of_ne (fun h => ha (h ▸ hi))]
+      rw [Function.update_of_ne (by rintro rfl; exact ha hi)]
 
 /-- The complement of a factor: the sum of the other factors. -/
 def compl {k : ℕ} (B : Fin k → AddSubgroup X) (i : Fin k) : AddSubgroup X :=

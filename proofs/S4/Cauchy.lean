@@ -120,9 +120,10 @@ theorem norm_cauchyCoeff_le {ρ : ℝ} (hρ : 0 < ρ) {F : (Fin m → ℂ) → �
     simp [abs_of_pos Real.pi_pos]
   rw [h2π]
   have hprod : ∏ i : Fin m, (ρ ^ (d i + 1))⁻¹ = (ρ ^ d.degree * ρ ^ m)⁻¹ := by
-    rw [← Finset.prod_inv_distrib.symm.trans rfl]
+    rw [Finset.prod_inv_distrib, Finsupp.degree_eq_sum]
+    congr 1
     simp only [pow_succ, Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ,
-      Fintype.card_fin, Finset.prod_pow_eq_pow_sum, ← Finsupp.degree_eq_sum, mul_inv]
+      Fintype.card_fin, Finset.prod_pow_eq_pow_sum]
   have habs : ∏ _i : Fin m, |ρ| = ρ ^ m := by
     simp [abs_of_pos hρ]
   rw [hprod, habs] at h
@@ -132,6 +133,9 @@ theorem norm_cauchyCoeff_le {ρ : ℝ} (hρ : 0 < ρ) {F : (Fin m → ℂ) → �
       ≤ (2 * Real.pi)⁻¹ ^ m * ((2 * Real.pi) ^ m * ρ ^ m * ((ρ ^ d.degree * ρ ^ m)⁻¹ * M)) := by
         gcongr
     _ = M / ρ ^ d.degree := by
+        have hπ' : 2 * Real.pi ≠ 0 := hπ.ne'
+        have hρ' : ρ ≠ 0 := hρ.ne'
+        rw [inv_pow]
         field_simp
 
 /-- **Schwarz lemma** on a polydisc. -/
@@ -174,12 +178,13 @@ theorem norm_le_of_cauchyCoeff_eq_zero {ρ : ℝ} (hρ : 0 < ρ) {F : (Fin m →
           mul_le_mul (norm_cauchyCoeff_le hρ hM d) hprod
             (Finset.prod_nonneg fun _ _ => norm_nonneg _) (by positivity)
       _ = M * ((1 : ℝ) / 2) ^ d.degree * ((1 : ℝ) / 2) ^ d.degree := by
-          rw [div_pow, mul_assoc, ← mul_pow]
+          have hρ' : ρ ≠ 0 := hρ.ne'
+          rw [mul_assoc M, ← mul_pow, show (1 : ℝ) / 2 * (1 / 2) = ρ / 4 / ρ by
+            field_simp; norm_num, div_pow (ρ / 4)]
           field_simp
-          ring
-      _ ≤ M * ((1 : ℝ) / 2) ^ T * ((1 : ℝ) / 2) ^ d.degree := by
-          gcongr
-          · norm_num
+      _ ≤ M * ((1 : ℝ) / 2) ^ T * ((1 : ℝ) / 2) ^ d.degree :=
+          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left
+            (pow_le_pow_of_le_one (by norm_num) (by norm_num) hdeg) hM0) (by positivity)
       _ = M / 2 ^ T * ((1 : ℝ) / 2) ^ d.degree := by
           rw [one_div, inv_pow]
           ring

@@ -381,9 +381,9 @@ omit [Fintype σ] in
 theorem isClosed_singleton (y : PS σ) : IsClosed ({y} : Set (PS σ)) := by
   set S : Set (MvPolynomial σ ℂ) :=
     {ℓ | ℓ.IsHomogeneous 1 ∧ eval y.rep ℓ = 0}
-  have : ({y} : Set (PS σ)) = zeroLocus S := by
+  have : ({y} : Set (PS σ)) = PS.zeroLocus S := by
     ext z
-    simp only [Set.mem_singleton_iff, zeroLocus, Set.mem_ofPred_eq]
+    simp only [Set.mem_singleton_iff, PS.zeroLocus, Set.mem_ofPred_eq]
     constructor
     · rintro rfl ℓ hℓ
       exact hℓ.2
@@ -479,8 +479,8 @@ theorem eq_singleton_of_dim_eq_zero {S : Set (PS σ)} (hi : IsIrreducible S)
 
 /-- `dim_inter_lt` (S6a), for a hypersurface meeting `S`, also when `dim S = 0`. -/
 theorem dim_inter_lt' {S : Set (PS σ)} (hS : IsClosed S) (hi : IsIrreducible S)
-    {p : MvPolynomial σ ℂ} {n : ℕ} (hp : p.IsHomogeneous n) (hne : ¬S ⊆ zeroLocus {p})
-    (hmeet : (S ∩ zeroLocus {p}).Nonempty) : dim (S ∩ zeroLocus {p}) < dim S := by
+    {p : MvPolynomial σ ℂ} {n : ℕ} (hp : p.IsHomogeneous n) (hne : ¬S ⊆ PS.zeroLocus {p})
+    (hmeet : (S ∩ PS.zeroLocus {p}).Nonempty) : dim (S ∩ PS.zeroLocus {p}) < dim S := by
   rcases Nat.eq_zero_or_pos (dim S) with h0 | hpos
   · obtain ⟨x, rfl⟩ := eq_singleton_of_dim_eq_zero hi h0
     obtain ⟨y, hy, hyp⟩ := hmeet
@@ -502,9 +502,9 @@ theorem dim_lt_of_ssubset {Y Y' : Set (PS σ)} (hY : IsClosed Y) (hY' : IsClosed
     by_contra! h
     exact hy'Y h
   obtain ⟨n, hn⟩ := hS p hpS
-  have hsub' : zeroLocus S ⊆ Y' ∩ zeroLocus {p} :=
+  have hsub' : PS.zeroLocus S ⊆ Y' ∩ PS.zeroLocus {p} :=
     fun x hx => ⟨hsub hx, fun q hq => by rw [Set.mem_singleton_iff.mp hq]; exact hx p hpS⟩
-  have hnot : ¬Y' ⊆ zeroLocus {p} := fun h => hp (h hy'Y' p rfl)
+  have hnot : ¬Y' ⊆ PS.zeroLocus {p} := fun h => hp (h hy'Y' p rfl)
   exact (S6b.dim_mono hsub').trans_lt
     (dim_inter_lt' hY' hi hn hnot (hne.mono hsub'))
 
