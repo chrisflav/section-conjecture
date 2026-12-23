@@ -8,7 +8,7 @@ import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 
 * An abelian variety `A` over a field `k` (`SAV.AbVar`: proper, geometrically integral group
   scheme) is smooth (Mathlib's `smooth_of_grpObj`) and geometrically connected.
-* Its base change `A.bc` to an algebraic closure of `k` is a proper smooth geometrically
+* Its base change `bc A` to an algebraic closure of `k` is a proper smooth geometrically
   connected commutative group over an algebraically closed field, so the theorem of the
   cube (`Masser.CubeAlgebra`) applies to it.
 -/
@@ -41,24 +41,30 @@ noncomputable abbrev bcMap (k : Type) [Field k] :
 noncomputable abbrev bc : Over (Spec (.of (AlgebraicClosure k))) :=
   Over.mk (pullback.snd A.sch.hom (bcMap k))
 
-noncomputable instance : GrpObj A.bc := Over.grpObjMkPullbackSnd
+noncomputable instance : GrpObj (bc A) := Over.grpObjMkPullbackSnd
 
-instance : IsCommMonObj A.bc := Over.isCommMonObj_mk_pullbackSnd _ _
+instance : IsCommMonObj (bc A) := Over.isCommMonObj_mk_pullbackSnd
 
-instance : IsProper A.bc.hom := by dsimp only [bc]; infer_instance
+instance : IsProper (bc A).hom := by
+  change IsProper (pullback.snd A.sch.hom (bcMap k))
+  infer_instance
 
-instance : Smooth A.bc.hom := by dsimp only [bc]; infer_instance
+instance : Smooth (bc A).hom := by
+  change Smooth (pullback.snd A.sch.hom (bcMap k))
+  infer_instance
 
-instance : GeometricallyConnected A.bc.hom := by dsimp only [bc]; infer_instance
+instance : GeometricallyConnected (bc A).hom := by
+  change GeometricallyConnected (pullback.snd A.sch.hom (bcMap k))
+  infer_instance
 
 example (L : OAI.AlgebraicGeometry.AbelianModuli.HilbertConstruction.Line.Bundles.LineBundle
-    A.bc.left) (a : A.bc ⟶ A.bc) :
+    (bc A).left) (a : bc A ⟶ bc A) :
     OAI.AlgebraicGeometry.Quotients.FiniteDescent.CubePicardValue.Construction.CubePicardClass.value
-        A.bc L (a * a) =
+        (bc A) L (a * a) =
       OAI.AlgebraicGeometry.Quotients.FiniteDescent.CubePicardValue.Construction.CubePicardClass.value
-          A.bc L a ^ 3 *
+          (bc A) L a ^ 3 *
         OAI.AlgebraicGeometry.Quotients.FiniteDescent.CubePicardValue.Construction.CubePicardClass.value
-          A.bc L a⁻¹ :=
-  Masser.CubeAlgebra.value_two A.bc L a
+          (bc A) L a⁻¹ :=
+  Masser.CubeAlgebra.value_two (bc A) L a
 
 end Masser.AbVarBC
