@@ -312,17 +312,17 @@ lemma prime_data (S : Set (PS σ)) (hi : IsIrreducible S) :
   have hdeg : P.natDegree = r := le_antisymm hd1 hd2
   have hdim : dim S = r := by rw [dim_eq_natDegree hS hP, hdeg]
   have hl1 : (P.leadingCoeff : ℝ) ≤ e * (r.factorial : ℝ)⁻¹ := by
-    have := leadingCoeff_le_of_le hP hG0 (c := e) (by rw [hdeg, hdegG])
-      fun ν => by exact_mod_cast hup ν
+    have := leadingCoeff_le_of_le hP hG0 (c := e) (K := 0) (by rw [hdeg, hdegG])
+      fun ν _ => by exact_mod_cast hup ν
     rw [hlcG] at this
     push_cast at this
     exact this
   have hl2 : (r.factorial : ℝ)⁻¹ ≤ (e : ℝ)⁻¹ * P.leadingCoeff := by
     have := leadingCoeff_le_of_le (f := fun ν => (ν + r - e).choose r) (hG e) hP
-      (c := (e : ℝ)⁻¹) (by rw [hdeg, hdegG]) fun ν => by
+      (c := (e : ℝ)⁻¹) (by rw [hdeg, hdegG]) fun ν hν => by
         have he' : (0 : ℝ) < e := by exact_mod_cast he
         rw [le_inv_mul_iff₀ he']
-        exact_mod_cast hlow' ν
+        exact_mod_cast hlow' ν hν
     rw [hlcG] at this
     push_cast at this
     exact this

@@ -1,6 +1,7 @@
 import proofs.S3b.HeightBounds
 import proofs.S3b.Chart
 import proofs.S3a.Projective
+import OAI.NumberTheory.Transcendence.Geo.Proj.VeryAmple
 
 /-!
 # S3b, glue: Weil heights on an abelian variety

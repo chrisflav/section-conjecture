@@ -48,7 +48,7 @@ variable [CharZero k]
 
 lemma exists_norm_eq (a : A) : ∃ n : 𝔅, algebraMap 𝔅 𝕂 n = Algebra.norm 𝕂 (algebraMap A 𝕃 a) :=
   IsIntegrallyClosed.isIntegral_iff.mp
-    (Algebra.isIntegral_norm 𝕂 (isIntegral_algebraMap_fractionRing a))
+    (Algebra.isIntegral_norm 𝕂 (isIntegral_algebraMap_fractionRing r a))
 
 /-- The norm of an element on which `θ = 2^ν` is a form of degree `e ν`. -/
 lemma isHomogeneous_of_norm (θ : A ≃+* A)
@@ -110,8 +110,8 @@ theorem finrank_le_of_scale (θ : A ≃+* A)
   set e := pb.dim
   have he : Module.finrank 𝕂 𝕃 = e := (primBasis_dim hu).symm
   have he0 : 0 < e := pb.dim_pos
-  set F := primPoly u
-  have hF : F.Monic := primPoly_monic
+  set F := primPoly hu
+  have hF : F.Monic := primPoly_monic hu
   have hFe : F.natDegree = e := natDegree_primPoly hu
   set d := primDiscr hu
   obtain ⟨s, hs0, U, V, hUV⟩ := exists_bezout hu
@@ -155,11 +155,11 @@ theorem finrank_le_of_scale (θ : A ≃+* A)
       mem_map_of_truncCoeff ν hνM (congrFun ha i)
     have hprod : ∏ i, lam i a = 0 :=
       prod_eq_zero_of_mem univ (ν + 1) (by rw [card_univ, Fintype.card_fin]; nlinarith) _ hmem
-    obtain ⟨n, hn⟩ := exists_norm_eq a
+    obtain ⟨n, hn⟩ := exists_norm_eq (r := r) a
     -- `det M_g = d^e n`
     have hdet : (mulMatrix F (repA hu a) e).det = d ^ e * n := by
       apply IsFractionRing.injective 𝔅 𝕂
-      have h1 := algebraMap_det_mulMatrix pb hF (by rw [primBasis_gen]; exact aeval_primPoly)
+      have h1 := algebraMap_det_mulMatrix pb hF (by rw [primBasis_gen]; exact aeval_primPoly hu)
         hFe (repA hu a)
       rw [primBasis_gen, aeval_repA, IsScalarTower.algebraMap_apply 𝔅 𝕂 𝕃, map_mul,
         Algebra.norm_algebraMap, ← hn, he] at h1

@@ -4,6 +4,20 @@ import OAI.NumberTheory.Transcendence.Geo.Proj.LineBC
 import OAI.NumberTheory.Transcendence.Geo.Proj.TwistQC
 import OAI.NumberTheory.Transcendence.Geo.Proj.LineScheme
 
+/-!
+# S3c, milestone M3: triviality of line bundles descends along field extensions
+
+Let `X` be proper and geometrically integral over a field `k`, `K/k` a field extension and
+`π : X_K → X` the projection. If `π^* M` is trivial then so is `M`
+(`Masser.Descent.isomorphic_one_of_pullback`).
+
+Flat base change of global sections (`ModSh.Map.isBC_sections_flat`) writes every global section
+of `π^* M` as a sum of `c • π^* s` with `s ∈ Γ(X, M)`. If `s t = 0` for all `s ∈ Γ(X, M)` and
+`t ∈ Γ(X, M⁻¹)`, the same holds on `X_K`, contradicting a trivialisation of `π^* M`. So some
+`s t ≠ 0`; it lies in `Γ(X, 𝒪)`, a field (`isField_of_universallyClosed`), so `s` vanishes
+nowhere and `M` is trivial.
+-/
+
 open CategoryTheory Limits AlgebraicGeometry OAI.NumberTheory.Transcendence
 
 noncomputable section
@@ -24,6 +38,8 @@ def sec (L : X.Line) (s : X.Raw) (hs : L.Reg s) : L.toMod.Sections :=
 
 @[simp] theorem raw_sec (L : X.Line) (s : X.Raw) (hs : L.Reg s) : raw L (sec L s hs) = s := rfl
 
+/-- On an integral scheme universally closed over a field, a nonzero regular function is a
+unit at every point. -/
 theorem isUnit_of_reg {k : Type} [Field k] (f : X ⟶ Spec (.of k)) [IsIntegral X]
     [UniversallyClosed f] {r : X.Raw} (hr : (1 : X.Line).Reg r) (h0 : r ≠ 0) (x : X) :
     IsUnit (r x) := by
@@ -50,6 +66,8 @@ noncomputable abbrev bcSpec (k K : Type) [Field k] [Field K] [Algebra k K] :
 
 variable (f : X ⟶ Spec (.of k))
 
+/-- If all products `s t` of global sections of `M` and `M⁻¹` vanish, so do all products
+of global sections of their flat base changes. -/
 theorem raw_mul_eq_zero [CompactSpace X] [QuasiSeparatedSpace X] {Y : Scheme.{0}} {p : Y ⟶ X}
     {g : Y ⟶ Spec (.of K)} (hpb : IsPullback p g f (Sp.map (algebraMap k K))) (M : X.Line)
     (h : ∀ s t : X.Raw, M.Reg s → (M⁻¹).Reg t → s * t = 0)

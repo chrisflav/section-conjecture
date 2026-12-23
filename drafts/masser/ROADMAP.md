@@ -34,9 +34,10 @@ Proposed statement changes go through the coordinator.
 | P1 | S1b, S1c | **done** (`Analysis.lean`; `Scaffold/S1/Interpolation.lean`, `Grid.lean`) |
 | P2 | S2a, S2b | **done** (`Arithmetic.lean`; `Scaffold/S2/Liouville.lean`, `Siegel.lean`). S2b now needs `0 ≤ H`. |
 | P3–P6 | S2c, S3d, S5a, S4b | assigned |
-| P7 | S0 API | in progress: API in `wt/wip/proofs/S0/Embedded.lean` (against the S0 of 09:43; the 2026-12-23 `IsDefinedOverQbar` change below is newer) |
+| P7 | S0 | **S0 done**: `wt/wip/proofs/S0/Embedded.lean` (current S0; API by P7, `exists_ratios_nsmul_subset` and `exists_degree_nsmul_le` proved) |
 | P8 | S3b | `exists_projectiveHeight_le` (target) **proved** in `wt/wip/proofs/S3b/WeilMachine.lean`; it also disproves the old `weilHeight_mul` (`Masser.not_forall_weilHeight_mul`) |
 | P9 | S6a | assigned |
+| P14 | S7a | partly done in `wt/wip/proofs/S7/Subgroups.lean`: `gaProd` is a real `ProjGroup` (all five `gaProdι_*` obligations proved); `eq_prod_of_infinite_fst` proved from one new lemma, `finite_fst_of_inter_eq_bot` (rigidity: no algebraic homomorphism `A → 𝔾_a`; still sorry). Still open: `dim_gaProd_prod` and `card_le_deg_gaProd_prod`, which need the S6a Hilbert-function API |
 | P17 | S8a (after verifying S7b/S8a) | assigned; S7b/S8a verified, changes applied (below) |
 | others | — | open |
 

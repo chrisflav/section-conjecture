@@ -1,6 +1,9 @@
 import nt.NeronTate
 import Mathlib.NumberTheory.Padics.Complex
 import OAI.NumberTheory.Transcendence.Arith.AlgHeight.Operations
+import OAI.NumberTheory.Transcendence.Geo.Proj.Polynomial
+import OAI.NumberTheory.Transcendence.Geo.Proj.AmpleProper
+import OAI.NumberTheory.Transcendence.Geo.Proj.LineExtension
 
 /-!
 # S3b, geometric part: sections are polynomials in a closed embedding
@@ -39,8 +42,9 @@ theorem exists_chart_rel (hw : L.Generates w) (f : X ⟶ Sp R)
     rw [← Pi.mul_apply, Units.mul_inv]
     rfl
   have e1 : f.polyRaw w q x = w i x ^ n * ((↑(v⁻¹) : X.Raw) x * t x) := by
-    rw [hw.hasCoords.polyRaw_eq f hq, Pi.mul_apply, rawMap_apply, poly_eq i hq _ hx',
-      map_mul, map_pow, mapOs_germOs, hc, RegOn.germOs_sectionOf, ← rawMap_apply,
+    have hgx : g x ∈ relChart (Sp R) i := hx'
+    rw [hw.hasCoords.polyRaw_eq f hq, Pi.mul_apply, Hom.rawMap_apply, poly_eq i hq _ hgx,
+      map_mul, map_pow, Hom.mapOs_germOs, hc, RegOn.germOs_sectionOf, ← Hom.rawMap_apply,
       prod_lift_rawMap_relX, Pi.mul_apply, Pi.pow_apply, ← mul_assoc, ← mul_pow,
       ← Pi.mul_apply, hw.hasCoords.unit_mul i]
   rw [map_mul, Pi.mul_apply, Scheme.Hom.polyRaw_X, e1, ← hvx]

@@ -8,6 +8,7 @@ import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.Algebraic.Integral
 import Mathlib.GroupTheory.CosetCover
 import Mathlib.RingTheory.Localization.Integral
+import Mathlib.RingTheory.Polynomial.RationalRoot
 
 /-!
 # The function field of a finite extension of a polynomial ring
@@ -136,6 +137,7 @@ section Primitive
 
 variable {u : A} (hu : IntermediateField.adjoin 𝕂 {algebraMap A 𝕃 u} = ⊤)
 
+variable (r) in
 lemma isIntegral_algebraMap_fractionRing (a : A) : IsIntegral 𝔅 (algebraMap A 𝕃 a) :=
   (Algebra.IsIntegral.isIntegral a).map (IsScalarTower.toAlgHom 𝔅 A 𝕃)
 
@@ -150,22 +152,23 @@ lemma primBasis_gen : (primBasis hu).gen = algebraMap A 𝕃 u :=
 lemma primBasis_dim : (primBasis hu).dim = Module.finrank 𝕂 𝕃 :=
   (primBasis hu).finrank.symm
 
-variable (u) in
-/-- The minimal polynomial of `u` over `𝔅`. -/
-def primPoly : 𝔅[X] := minpoly 𝔅 (algebraMap A 𝕃 u)
+/-- The minimal polynomial of `u` over `𝔅` (the unused argument fixes the base). -/
+@[nolint unusedArguments]
+def primPoly (_ : IntermediateField.adjoin 𝕂 {algebraMap A 𝕃 u} = ⊤) : 𝔅[X] :=
+  minpoly 𝔅 (algebraMap A 𝕃 u)
 
-lemma primPoly_monic : (primPoly u).Monic :=
-  minpoly.monic (isIntegral_algebraMap_fractionRing u)
+lemma primPoly_monic : (primPoly hu).Monic :=
+  minpoly.monic (isIntegral_algebraMap_fractionRing r u)
 
-lemma aeval_primPoly : Polynomial.aeval (algebraMap A 𝕃 u) (primPoly u) = 0 :=
+lemma aeval_primPoly : Polynomial.aeval (algebraMap A 𝕃 u) (primPoly hu) = 0 :=
   minpoly.aeval _ _
 
-lemma map_primPoly : (primPoly u).map (algebraMap 𝔅 𝕂) = minpoly 𝕂 (algebraMap A 𝕃 u) :=
-  (minpoly.isIntegrallyClosed_eq_field_fractions' 𝕂 (isIntegral_algebraMap_fractionRing u)).symm
+lemma map_primPoly : (primPoly hu).map (algebraMap 𝔅 𝕂) = minpoly 𝕂 (algebraMap A 𝕃 u) :=
+  (minpoly.isIntegrallyClosed_eq_field_fractions' 𝕂 (isIntegral_algebraMap_fractionRing r u)).symm
 
-lemma natDegree_primPoly : (primPoly u).natDegree = (primBasis hu).dim := by
-  rw [primBasis, PowerBasis.ofAdjoinSimpleEqTop_dim, ← map_primPoly,
-    (primPoly_monic (u := u)).natDegree_map]
+lemma natDegree_primPoly : (primPoly hu).natDegree = (primBasis hu).dim := by
+  rw [primBasis, PowerBasis.ofAdjoinSimpleEqTop_dim, ← map_primPoly hu,
+    (primPoly_monic hu).natDegree_map]
 
 lemma eq_of_aeval_eq {g h : 𝔅[X]} (hg : g.natDegree < (primBasis hu).dim)
     (hh : h.natDegree < (primBasis hu).dim)
@@ -180,7 +183,7 @@ lemma eq_of_aeval_eq {g h : 𝔅[X]} (hg : g.natDegree < (primBasis hu).dim)
   by_contra h0
   have hp0 : p ≠ 0 := fun h' => h0 (hinj (by rw [Polynomial.map_zero]; exact h'))
   have := Polynomial.natDegree_le_natDegree (minpoly.degree_le_of_ne_zero 𝕂 _ hp0 hp)
-  rw [← map_primPoly, (primPoly_monic (u := u)).natDegree_map, natDegree_primPoly hu] at this
+  rw [← map_primPoly hu, (primPoly_monic hu).natDegree_map, natDegree_primPoly hu] at this
   have h2 : p.natDegree ≤ (g - h).natDegree := Polynomial.natDegree_map_le
   have h3 := Polynomial.natDegree_sub_le g h
   omega
@@ -191,7 +194,7 @@ lemma exists_discr :
   have hint : IsIntegral 𝔅 (Algebra.discr 𝕂 (primBasis hu).basis) := by
     refine Algebra.discr_isIntegral 𝕂 fun i => ?_
     rw [PowerBasis.coe_basis, primBasis_gen]
-    exact (isIntegral_algebraMap_fractionRing u).pow _
+    exact (isIntegral_algebraMap_fractionRing r u).pow _
   obtain ⟨d, hd⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint
   refine ⟨d, fun h => ?_, hd⟩
   rw [h, map_zero] at hd
@@ -210,17 +213,17 @@ lemma exists_rep (a : A) : ∃ g : 𝔅[X], g.natDegree < (primBasis hu).dim ∧
     Polynomial.aeval (algebraMap A 𝕃 u) g =
       algebraMap 𝔅 𝕃 (primDiscr hu) * algebraMap A 𝕃 a := by
   have hmem := Algebra.discr_mul_isIntegral_mem_adjoin 𝕂 (R := 𝔅) (B := primBasis hu)
-    (by rw [primBasis_gen]; exact isIntegral_algebraMap_fractionRing u)
-    (isIntegral_algebraMap_fractionRing a)
+    (by rw [primBasis_gen]; exact isIntegral_algebraMap_fractionRing r u)
+    (isIntegral_algebraMap_fractionRing r a)
   rw [Algebra.adjoin_singleton_eq_range_aeval, primBasis_gen] at hmem
   obtain ⟨g, hg⟩ := hmem
-  refine ⟨g %ₘ primPoly u, ?_, ?_⟩
-  · have := Polynomial.natDegree_modByMonic_lt g (primPoly_monic (u := u)) (fun h => by
+  refine ⟨g %ₘ primPoly hu, ?_, ?_⟩
+  · have := Polynomial.natDegree_modByMonic_lt g (primPoly_monic hu) (fun h => by
       have h1 := natDegree_primPoly hu
       rw [h, Polynomial.natDegree_one] at h1
       exact (primBasis hu).dim_pos.ne h1)
     rwa [natDegree_primPoly hu] at this
-  · rw [Polynomial.aeval_modByMonic_eq_self_of_root aeval_primPoly]
+  · rw [Polynomial.aeval_modByMonic_eq_self_of_root (aeval_primPoly hu)]
     change Polynomial.aeval _ g = _ at hg
     rw [hg, Algebra.smul_def, ← algebraMap_primDiscr, ← IsScalarTower.algebraMap_apply]
 
@@ -242,30 +245,30 @@ lemma repA_add (a b : A) : repA hu (a + b) = repA hu a + repA hu b := by
 lemma repA_smul (c : k) (a : A) : repA hu (c • a) = Polynomial.C (C c) * repA hu a := by
   refine eq_of_aeval_eq hu (natDegree_repA hu _) ((Polynomial.natDegree_C_mul_le _ _).trans_lt
     (natDegree_repA hu a)) ?_
-  rw [map_mul, aeval_repA, aeval_repA, Polynomial.aeval_C, algebraMap_smul_eq,
+  rw [map_mul, aeval_repA, aeval_repA, Polynomial.aeval_C, algebraMap_smul_eq (r := r),
     ← IsScalarTower.algebraMap_apply 𝔅 𝕂 𝕃]
   ring
 
 lemma repA_algebraMap_mul (b : 𝔅) (a : A) :
-    repA hu (algebraMap 𝔅 A b * a) = (Polynomial.C b * repA hu a) %ₘ primPoly u := by
-  have h1 : primPoly u ≠ 1 := fun h => by
+    repA hu (algebraMap 𝔅 A b * a) = (Polynomial.C b * repA hu a) %ₘ primPoly hu := by
+  have h1 : primPoly hu ≠ 1 := fun h => by
     have h1 := natDegree_primPoly hu
     rw [h, Polynomial.natDegree_one] at h1
     exact (primBasis hu).dim_pos.ne h1
   have hlt := Polynomial.natDegree_modByMonic_lt (Polynomial.C b * repA hu a)
-    (primPoly_monic (u := u)) h1
+    (primPoly_monic hu) h1
   rw [natDegree_primPoly hu] at hlt
   refine eq_of_aeval_eq hu (natDegree_repA hu _) hlt ?_
-  rw [Polynomial.aeval_modByMonic_eq_self_of_root aeval_primPoly, map_mul, aeval_repA,
+  rw [Polynomial.aeval_modByMonic_eq_self_of_root (aeval_primPoly hu), map_mul, aeval_repA,
     aeval_repA, Polynomial.aeval_C, map_mul, ← IsScalarTower.algebraMap_apply 𝔅 A 𝕃]
   ring
 
 /-- A Bezout relation `U F + V F' = s` with `s ≠ 0` in `𝔅`. -/
 lemma exists_bezout : ∃ s : 𝔅, s ≠ 0 ∧ ∃ U V : 𝔅[X],
-    U * primPoly u + V * Polynomial.derivative (primPoly u) = Polynomial.C s := by
+    U * primPoly hu + V * Polynomial.derivative (primPoly hu) = Polynomial.C s := by
   have hsep : (minpoly 𝕂 (algebraMap A 𝕃 u)).Separable :=
     Algebra.IsSeparable.isSeparable 𝕂 _
-  rw [← map_primPoly, Polynomial.Separable, Polynomial.derivative_map] at hsep
+  rw [← map_primPoly hu, Polynomial.Separable, Polynomial.derivative_map] at hsep
   obtain ⟨a, b, hab⟩ := hsep
   obtain ⟨c₁, hc₁, h₁⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors 𝔅) a
   obtain ⟨c₂, hc₂, h₂⟩ := IsLocalization.integerNormalization_spec (nonZeroDivisors 𝔅) b
@@ -276,12 +279,13 @@ lemma exists_bezout : ∃ s : 𝔅, s ≠ 0 ∧ ∃ U V : 𝔅[X],
   refine ⟨c₁ * c₂, mul_ne_zero (nonZeroDivisors.ne_zero hc₁) (nonZeroDivisors.ne_zero hc₂),
     Polynomial.C c₂ * a', Polynomial.C c₁ * b', hinj ?_⟩
   simp only [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_C, h₁, h₂]
-  rw [Polynomial.smul_eq_C_mul, Polynomial.smul_eq_C_mul]
+  rw [← algebraMap_smul 𝕂 c₁ a, ← algebraMap_smul 𝕂 c₂ b, Polynomial.smul_eq_C_mul,
+    Polynomial.smul_eq_C_mul]
   have : Polynomial.C (algebraMap 𝔅 𝕂 c₁ * algebraMap 𝔅 𝕂 c₂) *
-      (a * (primPoly u).map (algebraMap 𝔅 𝕂) +
-        b * (Polynomial.derivative (primPoly u)).map (algebraMap 𝔅 𝕂)) =
+      (a * (primPoly hu).map (algebraMap 𝔅 𝕂) +
+        b * (Polynomial.derivative (primPoly hu)).map (algebraMap 𝔅 𝕂)) =
       Polynomial.C (algebraMap 𝔅 𝕂 (c₁ * c₂)) := by
-    rw [hab, mul_one, map_mul]
+    rw [hab, mul_one]
   rw [← this, Polynomial.C_mul]
   ring
 

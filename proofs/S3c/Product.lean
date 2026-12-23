@@ -15,7 +15,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 -/
 
 open CategoryTheory Limits AlgebraicGeometry SAV OAI.NumberTheory.Transcendence SectionConjecture
-open scoped MonObj
+open scoped MonObj MonoidalCategory
 
 namespace Masser
 
@@ -54,7 +54,7 @@ theorem geometricallyIntegral_prod : GeometricallyIntegral (A.sch ⊗ A.sch).hom
   exact IsIntegral.of_iso h.isoPullback.inv
 
 /-- The abelian variety `A ×_k A`. -/
-noncomputable def prod : AbVar k where
+noncomputable abbrev prod : AbVar k where
   sch := A.sch ⊗ A.sch
   proper := by
     change IsProper (pullback.fst A.sch.hom A.sch.hom ≫ A.sch.hom)
@@ -74,35 +74,37 @@ abbrev p₁ : (prod A).sch ⟶ A.sch := CartesianMonoidalCategory.fst A.sch A.sc
 /-- The second projection `A × A → A`. -/
 abbrev p₂ : (prod A).sch ⟶ A.sch := CartesianMonoidalCategory.snd A.sch A.sch
 
+theorem toMul_pt_p₁ (y z : A.Point R) :
+    Additive.toMul (pt y z) ≫ p₁ = Additive.toMul y :=
+  CartesianMonoidalCategory.lift_fst (Additive.toMul y) (Additive.toMul z)
+
+theorem toMul_pt_p₂ (y z : A.Point R) :
+    Additive.toMul (pt y z) ≫ p₂ = Additive.toMul z :=
+  CartesianMonoidalCategory.lift_snd (Additive.toMul y) (Additive.toMul z)
+
 theorem pt_p₁ (y z : A.Point R) :
     (Additive.ofMul (Additive.toMul (pt y z) ≫ p₁) : A.Point R) = y :=
-  CartesianMonoidalCategory.lift_fst _ _
+  CartesianMonoidalCategory.lift_fst (Additive.toMul y) (Additive.toMul z)
 
 theorem pt_p₂ (y z : A.Point R) :
     (Additive.ofMul (Additive.toMul (pt y z) ≫ p₂) : A.Point R) = z :=
-  CartesianMonoidalCategory.lift_snd _ _
+  CartesianMonoidalCategory.lift_snd (Additive.toMul y) (Additive.toMul z)
 
 theorem pt_add (y z : A.Point R) :
     (Additive.ofMul (Additive.toMul (pt y z) ≫ (p₁ * p₂)) : A.Point R) = y + z := by
   change Additive.ofMul (Additive.toMul (pt y z) ≫ (p₁ * p₂)) =
     Additive.ofMul (Additive.toMul y * Additive.toMul z)
-  rw [MonObj.comp_mul]
-  congr 2
-  · exact CartesianMonoidalCategory.lift_fst _ _
-  · exact CartesianMonoidalCategory.lift_snd _ _
+  rw [MonObj.comp_mul, toMul_pt_p₁, toMul_pt_p₂]
 
 theorem pt_sub (y z : A.Point R) :
     (Additive.ofMul (Additive.toMul (pt y z) ≫ (p₁ * p₂⁻¹)) : A.Point R) = y - z := by
   change Additive.ofMul (Additive.toMul (pt y z) ≫ (p₁ * p₂⁻¹)) =
     Additive.ofMul (Additive.toMul y * (Additive.toMul z)⁻¹)
-  rw [MonObj.comp_mul, GrpObj.comp_inv]
-  congr 3
-  · exact CartesianMonoidalCategory.lift_fst _ _
-  · exact CartesianMonoidalCategory.lift_snd _ _
+  rw [MonObj.comp_mul, GrpObj.comp_inv, toMul_pt_p₁, toMul_pt_p₂]
 
 theorem map_pt {S : Type} [CommRing S] [Algebra k S] (φ : R →ₐ[k] S) (y z : A.Point R) :
     (prod A).map φ (pt y z) = pt (A.map φ y) (A.map φ z) :=
-  CartesianMonoidalCategory.comp_lift _ _ _
+  CartesianMonoidalCategory.comp_lift (specMap φ) (Additive.toMul y) (Additive.toMul z)
 
 end AbVarProd
 

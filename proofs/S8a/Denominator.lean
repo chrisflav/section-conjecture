@@ -30,6 +30,7 @@ theorem lf_kvec (e : σ → ℕ) (k : ℕ) (w : σ → ℂ) :
   push_cast
   ring
 
+omit [Fintype σ] in
 theorem abs_kvec_le (e : σ → ℕ) (k n : ℕ) (hk : 1 ≤ k) (he : ∀ i, e i ≤ n) (i : σ) :
     |((kvec e k i : ℤ) : ℝ)| ≤ (k : ℝ) ^ n := by
   simp only [kvec]
@@ -71,7 +72,8 @@ theorem exists_lf_kvec_ne_zero {w : σ → ℂ} (hw : w ≠ 0) {e : σ → ℕ}
   let Z : Finset ℂ := (Finset.Ioc K (K + Fintype.card σ)).image fun k : ℕ => (k : ℂ)
   have hZ : Z.val ⊆ p.roots := by
     intro z hz
-    obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hz
+    have hz' : z ∈ Z := hz
+    obtain ⟨k, hk, rfl⟩ := Finset.mem_image.mp hz'
     obtain ⟨hk1, hk2⟩ := Finset.mem_Ioc.mp hk
     have h0 := hcon k hk1 hk2
     rw [lf_kvec] at h0

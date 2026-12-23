@@ -12,6 +12,9 @@ import masser.Scaffold.S6.Bezout
   `H° = ℂ × 0` (`H` proper, `E` simple), and `H = ℂ × π_E(H)` with `π_E(H) ≅ H/H°` finite
   (Kolchin, *Algebraic groups and algebraic dependence*, Amer. J. Math. 90 (1968);
   Masser 1984, proof of Lemma 4).
+* `finite_fst_of_inter_eq_bot` (rigidity): an algebraic subgroup of `𝔾_a × E` meeting
+  `𝔾_a × 0` trivially has finite projection to `ℂ`. `eq_prod_of_infinite_fst` follows from
+  it by elementary arguments (proved in `wt/wip/proofs/S7/Subgroups.lean`).
 * `dim_gaProd_prod` and `card_le_deg_gaProd_prod`: `ℂ × B` has dimension `1` and degree
   at least `#B` (its components are the lines `ℂ × {b}`; from S6b `card_le_deg`).
 
@@ -64,6 +67,17 @@ noncomputable def gaProd : ProjGroup (Fin 2 × σ) where
   isIrreducible := E.gaProdι_isIrreducible
   addLaw := E.gaProdι_addLaw
   negLaw := E.gaProdι_negLaw
+
+/-- **No algebraic homomorphisms from an abelian variety to `𝔾_a`.** An algebraic subgroup
+of `𝔾_a × E` meeting `𝔾_a × 0` only in `0` has finite projection to `𝔾_a`: its identity
+component is the graph of an algebraic homomorphism from an abelian subvariety to `𝔾_a`,
+which is zero (rigidity; Mumford, *Abelian Varieties*, §4 Cor. 1, or Liouville on the
+compact `ℂ^g/Λ` via S4a). This is the only genuinely geometric input of the structure
+lemma. -/
+theorem finite_fst_of_inter_eq_bot (hE : E.IsAbelian) (H : AddSubgroup (ℂ × E.G))
+    (hH : E.gaProd.IsAlgSubgroup H) (hinj : ∀ p ∈ H, p.2 = 0 → p.1 = 0) :
+    (Prod.fst '' (H : Set (ℂ × E.G))).Finite := by
+  sorry
 
 /-- **Structure lemma** for algebraic subgroups of `𝔾_a × E`, `E` simple. -/
 theorem eq_prod_of_infinite_fst (hE : E.IsSimple) (H : AddSubgroup (ℂ × E.G))

@@ -611,12 +611,96 @@ noncomputable def gaProd : ProjGroup (Fin 2 × σ) where
   addLaw := E.gaProdι_addLaw
   negLaw := E.gaProdι_negLaw
 
+omit [Fintype σ] in
+/-- Along a line `z ↦ [(1, z) ⊗ u]`, a closed set is met in a finite set or everywhere. -/
+theorem line_preimage_closed (u : σ → ℂ) (hu : u ≠ 0) {Z : Set (PS (Fin 2 × σ))}
+    (hZ : IsClosed Z) :
+    {z : ℂ | PS.mk (segre z u) (segre_ne_zero z hu) ∈ Z} = Set.univ ∨
+      {z : ℂ | PS.mk (segre z u) (segre_ne_zero z hu) ∈ Z}.Finite := by
+  rcases line_preimage_open u hu hZ.isOpen_compl with h | h
+  · left
+    ext z
+    simp only [Set.mem_univ, iff_true]
+    by_contra hz
+    exact (Set.eq_empty_iff_forall_notMem.mp h) z hz
+  · right
+    refine h.subset fun z hz hz' => hz' hz
+
+/-- A finite subgroup of `ℂ` is trivial. -/
+theorem eq_zero_of_finite_addSubgroup (F : AddSubgroup ℂ) (hF : (F : Set ℂ).Finite) {z : ℂ}
+    (hz : z ∈ F) : z = 0 := by
+  have : Finite F := hF.to_subtype
+  obtain ⟨n, hn, hnz⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp
+    (isOfFinAddOrder_of_finite (⟨z, hz⟩ : F))
+  have h := congrArg Subtype.val hnz
+  simp only [AddSubgroup.coe_nsmul, AddSubgroup.coe_zero, nsmul_eq_mul] at h
+  exact (mul_eq_zero.mp h).resolve_left (by exact_mod_cast hn.ne')
+
+/-- **No algebraic homomorphisms from an abelian variety to `𝔾_a`.** An algebraic subgroup
+of `𝔾_a × E` meeting `𝔾_a × 0` only in `0` has finite projection to `𝔾_a`: its identity
+component is the graph of an algebraic homomorphism from an abelian subvariety to `𝔾_a`,
+which is zero (rigidity; Mumford, *Abelian Varieties*, §4 Cor. 1, or Liouville on the
+compact `ℂ^g/Λ` via S4a). This is the only genuinely geometric input of the structure
+lemma. -/
+theorem finite_fst_of_inter_eq_bot (hE : E.IsAbelian) (H : AddSubgroup (ℂ × E.G))
+    (hH : E.gaProd.IsAlgSubgroup H) (hinj : ∀ p ∈ H, p.2 = 0 → p.1 = 0) :
+    (Prod.fst '' (H : Set (ℂ × E.G))).Finite := by
+  sorry
+
 /-- **Structure lemma** for algebraic subgroups of `𝔾_a × E`, `E` simple. -/
 theorem eq_prod_of_infinite_fst (hE : E.IsSimple) (H : AddSubgroup (ℂ × E.G))
     (hH : E.gaProd.IsAlgSubgroup H) (hne : H ≠ ⊤)
     (hinf : (Prod.fst '' (H : Set (ℂ × E.G))).Infinite) :
     ∃ B : AddSubgroup E.G, (B : Set E.G).Finite ∧ H = (⊤ : AddSubgroup ℂ).prod B := by
-  sorry
+  obtain ⟨Z, hZ, hHZ⟩ := hH
+  have hmem : ∀ p : ℂ × E.G, p ∈ H ↔ E.gaProdι p ∈ Z := by
+    intro p
+    constructor
+    · intro hp
+      exact (hHZ.subset ⟨p, hp, rfl⟩).2
+    · intro hp
+      obtain ⟨q, hq, hqp⟩ := hHZ.symm.subset ⟨⟨p, rfl⟩, hp⟩
+      rwa [E.gaProdι_injective hqp] at hq
+  -- the subgroup `F₀ = {z | (z, 0) ∈ H}` is all of `ℂ`
+  let F₀ : AddSubgroup ℂ := H.comap (AddMonoidHom.inl ℂ E.G)
+  have hF₀ : ∀ z, z ∈ F₀ ↔ E.gaProdι (z, 0) ∈ Z := fun z => hmem (z, 0)
+  have hall : ∀ z : ℂ, (z, (0 : E.G)) ∈ H := by
+    rcases line_preimage_closed _ (PS.rep_ne_zero' (E.ι 0)) hZ with h | h
+    · intro z
+      exact (hmem _).mpr (h.symm.subset (Set.mem_univ z))
+    · exfalso
+      have hfin : (F₀ : Set ℂ).Finite := h.subset fun z hz => (hF₀ z).mp hz
+      refine hinf (E.finite_fst_of_inter_eq_bot hE.1 H ⟨Z, hZ, hHZ⟩ fun p hp hp2 => ?_)
+      refine eq_zero_of_finite_addSubgroup F₀ hfin ?_
+      show (p.1, (0 : E.G)) ∈ H
+      rw [← hp2]
+      exact hp
+  -- hence `H = ℂ × K` with `K = {x | (0, x) ∈ H}`
+  let K : AddSubgroup E.G := H.comap (AddMonoidHom.inr ℂ E.G)
+  have hHK : H = (⊤ : AddSubgroup ℂ).prod K := by
+    ext ⟨z, x⟩
+    simp only [AddSubgroup.mem_prod, AddSubgroup.mem_top, true_and]
+    constructor
+    · intro h
+      have := H.sub_mem h (hall z)
+      simpa [K] using this
+    · intro h
+      have h' : ((0 : ℂ), x) ∈ H := h
+      simpa using H.add_mem h' (hall z)
+  have hKalg : E.IsAlgSubgroup K := by
+    refine ⟨segreAt 0 ⁻¹' Z, hZ.preimage (continuous_segreAt 0), ?_⟩
+    ext P
+    constructor
+    · rintro ⟨x, hx, rfl⟩
+      exact ⟨⟨x, rfl⟩, (hmem (0, x)).mp hx⟩
+    · rintro ⟨⟨x, rfl⟩, hx⟩
+      exact ⟨x, (hmem (0, x)).mpr hx, rfl⟩
+  rcases hE.2 K hKalg with hK | hK
+  · exact ⟨K, hK, hHK⟩
+  · exfalso
+    apply hne
+    rw [hHK, hK]
+    exact AddSubgroup.top_prod_top
 
 theorem dim_gaProd_prod (B : AddSubgroup E.G) (hB : (B : Set E.G).Finite) :
     PS.dim (E.gaProdι '' ((⊤ : AddSubgroup ℂ).prod B : Set (ℂ × E.G))) = 1 := by

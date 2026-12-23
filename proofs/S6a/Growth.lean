@@ -194,15 +194,16 @@ lemma natDegree_le_of_le {g : ℕ → ℕ} {Q : ℚ[X]} {M : ℕ} {c : ℝ}
   linarith
 
 /-- Comparison of leading coefficients in equal degree. -/
-lemma leadingCoeff_le_of_le {g : ℕ → ℕ} {Q : ℚ[X]} {M : ℕ} {c : ℝ}
+lemma leadingCoeff_le_of_le {g : ℕ → ℕ} {Q : ℚ[X]} {M K : ℕ} {c : ℝ}
     (hP : ∀ ν ≥ N, (f ν : ℚ) = P.eval (ν : ℚ)) (hQ : ∀ ν ≥ M, (g ν : ℚ) = Q.eval (ν : ℚ))
-    (hdeg : P.natDegree = Q.natDegree) (h : ∀ ν, (f ν : ℝ) ≤ c * g ν) :
+    (hdeg : P.natDegree = Q.natDegree) (h : ∀ ν ≥ K, (f ν : ℝ) ≤ c * g ν) :
     (P.leadingCoeff : ℝ) ≤ c * Q.leadingCoeff := by
   have h2 := (tendsto_div_pow hQ).const_mul c
   rw [← hdeg] at h2
-  refine le_of_tendsto_of_tendsto' (tendsto_div_pow hP) h2 fun ν => ?_
+  refine le_of_tendsto_of_tendsto (tendsto_div_pow hP) h2
+    (Filter.eventually_atTop.mpr ⟨K, fun ν hν => ?_⟩)
   rw [← mul_div_assoc]
-  exact div_le_div_of_nonneg_right (h ν) (by positivity)
+  exact div_le_div_of_nonneg_right (h ν hν) (by positivity)
 
 /-- If `f ≥ 1` everywhere and `f` is eventually `P`, then `P ≠ 0`. -/
 lemma ne_zero_of_one_le (hP : ∀ ν ≥ N, (f ν : ℚ) = P.eval (ν : ℚ)) (h1 : ∀ ν, 1 ≤ f ν) :
