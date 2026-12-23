@@ -23,6 +23,7 @@ attribute [local instance] MvPolynomial.gradedAlgebra FractionRing.liftAlgebra
 
 variable {σ k : Type*} [Fintype σ] [Field k]
 
+omit [Fintype σ] in
 /-- Scaling commutes with substitution of linear forms. -/
 lemma scale_aeval [Infinite k] {m : ℕ} {ℓ : Fin m → MvPolynomial σ k}
     (hℓ : ∀ j, (ℓ j).IsHomogeneous 1) (c : k) (b : MvPolynomial (Fin m) k) :
@@ -33,6 +34,7 @@ lemma scale_aeval [Infinite k] {m : ℕ} {ℓ : Fin m → MvPolynomial σ k}
   simp only [AlgHom.comp_apply, aeval_X, scale, map_mul, aeval_C, MvPolynomial.algebraMap_eq]
   rw [← scale, scale_of_isHomogeneous c (hℓ i), pow_one]
 
+omit [Fintype σ] in
 /-- Without linear forms, `k[X_σ]/P` would be algebraic over `k`, hence equal to `k`. -/
 lemma noether_pos [IsAlgClosed k] (P : Ideal (MvPolynomial σ k)) [P.IsPrime]
     (hhom : P.IsHomogeneous (homogeneousSubmodule σ k)) (hX : ∃ i, X i ∉ P)
@@ -53,8 +55,8 @@ lemma noether_pos [IsAlgClosed k] (P : Ideal (MvPolynomial σ k)) [P.IsPrime]
   rw [← Ideal.Quotient.mk_algebraMap, MvPolynomial.algebraMap_eq, eq_comm,
     Ideal.Quotient.eq] at hc
   have := homogeneousComponent_mem_of_mem hhom hc 1
-  rw [map_sub, homogeneousComponent_of_mem (m := 1) (isHomogeneous_X k i),
-    homogeneousComponent_of_mem (m := 0) (isHomogeneous_C σ c), if_pos rfl, if_neg one_ne_zero,
+  rw [map_sub, homogeneousComponent_of_mem (m := 1) (isHomogeneous_X k i), if_pos rfl,
+    homogeneousComponent_eq_zero 1 (C c) (by rw [totalDegree_C]; exact one_pos),
     sub_zero] at this
   exact hi this
 
@@ -98,8 +100,9 @@ theorem prime_bounds [IsAlgClosed k] [CharZero k]
     exact choose_le_finrank (Aν P) hB ν
   · rw [← finrank_Aν]
     refine finrank_le_of_scale θ hθ hu (Aν P ν) ν fun a ha => ?_
-    change scaleQuot P hhom a = _
-    rw [scaleQuot_of_mem P hhom ha, Algebra.smul_def]
+    have h1 : scaleQuot P hhom a = (2 : k) ^ ν • a := scaleQuot_of_mem P hhom ha
+    rw [Algebra.smul_def] at h1
+    exact h1
   · rw [← finrank_Aν]
     exact le_finrank_of_primitive (Aν P) hB hmul hu1 hu hν
 

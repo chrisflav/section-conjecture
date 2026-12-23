@@ -202,6 +202,7 @@ lemma leadingCoeff_le_of_le {g : ℕ → ℕ} {Q : ℚ[X]} {M K : ℕ} {c : ℝ}
   rw [← hdeg] at h2
   refine le_of_tendsto_of_tendsto (tendsto_div_pow hP) h2
     (Filter.eventually_atTop.mpr ⟨K, fun ν hν => ?_⟩)
+  dsimp only
   rw [← mul_div_assoc]
   exact div_le_div_of_nonneg_right (h ν hν) (by positivity)
 

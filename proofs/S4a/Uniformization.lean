@@ -150,10 +150,8 @@ theorem Proofs.exists_uniformization_of_model {σ : Type} [Fintype σ] (E : Proj
     coords := fun z => by
       obtain ⟨h0, h1⟩ := he (A.exp s (b z))
       rw [hex, h1]
-      simp only [PS.mk]
-      rw [Projectivization.mk_eq_mk_iff]
-      refine ⟨(T.p (b z))⁻¹, ?_⟩
-      rw [hvec (b z), Units.smul_def, Units.val_inv_eq_inv_val]
+      exact (Projectivization.mk_eq_mk_iff ℂ _ _ _ _).mpr ⟨(T.p (b z))⁻¹, by
+        rw [hvec (b z), Units.smul_def, Units.val_inv_eq_inv_val]⟩
     growth := ⟨c, fun z => ⟨?_, ?_⟩⟩
     cocompact := ?_
     discrete := ?_ }, rfl⟩
@@ -222,7 +220,7 @@ theorem Proofs.exists_uniformization_of_model {σ : Type} [Fintype σ] (E : Proj
       (by simpa using h0)
     refine ⟨ε, hε, fun ω hω hne => ?_⟩
     by_contra hlt
-    push_neg at hlt
+    replace hlt := lt_of_not_ge hlt
     have hb : b ω ∈ V ∩ (A.lattice s : Set (A.Lie s)) :=
       ⟨hball (by simpa using hlt), (hker ω).mp hω⟩
     rw [hV0] at hb

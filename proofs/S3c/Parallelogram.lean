@@ -46,6 +46,43 @@ variable {p : ℕ} [Fact p.Prime] {F : IntermediateField ℚ ℂ_[p]} [FiniteDim
 
 local notation "F̄" => algebraicClosure F ℂ_[p]
 
+section Heights
+
+variable {A}
+
+theorem wh_add (y z : A.Point F̄) :
+    AV.weilHeight (fun i => (p₁ * p₂ : (prod A).sch ⟶ A.sch).left.rawMap (s i))
+        ((prod A).map F̄.val (pt y z)) =
+      AV.weilHeight s (A.map F̄.val y + A.map F̄.val z) := by
+  rw [map_pt, weilHeight_pull', pt_add]
+
+theorem wh_sub (y z : A.Point F̄) :
+    AV.weilHeight (fun i => (p₁ * p₂⁻¹ : (prod A).sch ⟶ A.sch).left.rawMap (s i))
+        ((prod A).map F̄.val (pt y z)) =
+      AV.weilHeight s (A.map F̄.val y - A.map F̄.val z) := by
+  rw [map_pt, weilHeight_pull', pt_sub]
+
+theorem wh_p₁ (y z : A.Point F̄) :
+    AV.weilHeight (fun i => (p₁ : (prod A).sch ⟶ A.sch).left.rawMap (s i))
+        ((prod A).map F̄.val (pt y z)) = AV.weilHeight s (A.map F̄.val y) := by
+  rw [map_pt, weilHeight_pull', pt_p₁]
+
+theorem wh_p₂ (y z : A.Point F̄) :
+    AV.weilHeight (fun i => (p₂ : (prod A).sch ⟶ A.sch).left.rawMap (s i))
+        ((prod A).map F̄.val (pt y z)) = AV.weilHeight s (A.map F̄.val z) := by
+  rw [map_pt, weilHeight_pull', pt_p₂]
+
+theorem wh_neg (y z : A.Point F̄) :
+    AV.weilHeight (fun i => (p₂⁻¹ : (prod A).sch ⟶ A.sch).left.rawMap (s i))
+        ((prod A).map F̄.val (pt y z)) = AV.weilHeight s (-A.map F̄.val z) := by
+  rw [map_pt, weilHeight_pull']
+  congr 1
+  change Additive.ofMul (Additive.toMul (pt (A.map F̄.val y) (A.map F̄.val z)) ≫ p₂⁻¹) =
+    Additive.ofMul (Additive.toMul (A.map F̄.val z))⁻¹
+  rw [GrpObj.comp_inv, toMul_pt_p₂]
+
+end Heights
+
 /-- `h(y+z) + h(y-z) = 2 h(y) + h(z) + h(-z) + O(1)` for the Weil height `h` of `s`. -/
 theorem exists_abs_add_sub_le (hs : L.Generates s) :
     ∃ C : ℝ, ∀ y z : A.Point F̄,
@@ -63,15 +100,8 @@ theorem exists_abs_add_sub_le (hs : L.Generates s) :
   refine ⟨C, fun y z => ?_⟩
   have := hC (pt y z)
   rw [weilHeight_mul (prod A) hm hd, weilHeight_mul (prod A) ((h₁.mul h₁).mul h₂) hn,
-    weilHeight_mul (prod A) (h₁.mul h₁) h₂, weilHeight_mul (prod A) h₁ h₁, map_pt] at this
-  simp only [weilHeight_pull'] at this
-  rw [pt_add, pt_sub, pt_p₁, pt_p₂] at this
-  have en : (Additive.ofMul (Additive.toMul (pt (A.map F̄.val y) (A.map F̄.val z)) ≫
-      (p₂⁻¹ : (prod A).sch ⟶ A.sch)) : A.Point ℂ_[p]) = -A.map F̄.val z := by
-    change _ = Additive.ofMul (Additive.toMul (A.map F̄.val z))⁻¹
-    rw [GrpObj.comp_inv]
-    exact congrArg (fun x => Additive.ofMul (Additive.toMul x)⁻¹) (pt_p₂ _ _)
-  rw [en] at this
+    weilHeight_mul (prod A) (h₁.mul h₁) h₂, weilHeight_mul (prod A) h₁ h₁, wh_add, wh_sub,
+    wh_p₁, wh_p₂, wh_neg] at this
   convert this using 2
   ring
 

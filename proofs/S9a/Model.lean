@@ -27,7 +27,8 @@ theorem eval_smul_of_isHomogeneous' {R : Type*} [CommSemiring R] {φ : MvPolynom
   refine Finset.sum_congr rfl fun d hd => ?_
   have hw : d.degree = n := by
     have := hφ (mem_support_iff.mp hd)
-    rwa [← Finsupp.degree_eq_weight_one] at this
+    rw [Finsupp.degree_eq_weight_one]
+    exact this
   rw [← hw, Finsupp.degree_apply, ← Finset.prod_pow_eq_pow_sum]
   simp only [Pi.smul_apply, smul_eq_mul, mul_pow, Finset.prod_mul_distrib]
   ring
@@ -85,7 +86,7 @@ theorem ps_exists_basic {U : Set (PS σ)} (hU : IsOpen U) {x : PS σ} (hx : x �
     obtain ⟨q, n, hq, hqx, hqV⟩ := hV hx.2
     refine ⟨p * q, m + n, hp.mul hq, by rw [map_mul]; exact mul_ne_zero hpx hqx,
       fun y hy => ?_⟩
-    simp only [Set.mem_setOf_eq, map_mul] at hy
+    simp only [Set.mem_ofPred_eq, map_mul] at hy
     exact ⟨hpU (left_ne_zero_of_mul hy), hqV (right_ne_zero_of_mul hy)⟩
   | sUnion 𝒰 _ h =>
     obtain ⟨U, hU𝒰, hxU⟩ := hx
@@ -119,7 +120,7 @@ instance isSFT_sch : IsSFT A.sch.hom where
 instance isCommMonObj_sch : IsCommMonObj A.sch := inferInstance
 
 /-- The abelian variety as a separated scheme of finite type over `F`. -/
-abbrev sft : SchFT F := ⟨A.sch.left, A.sch.hom⟩
+noncomputable abbrev sft : SchFT F := ⟨A.sch.left, A.sch.hom⟩
 
 /-- The model: the group scheme `A` as an OAI `AGp`. -/
 noncomputable abbrev model : AGp (Sp F) := AGp.fromCommOver A.sch
@@ -149,6 +150,7 @@ abbrev CPt : Type := (model A).pt (s₀ F)
 
 variable {A} {σ : Type} {L : A.sch.left.Line} {s : σ → A.sch.left.Raw}
 
+omit [FiniteDimensional ℚ F] in
 theorem coords_ne_zero (hs : L.Generates s) {K : Type} [Field K] (x : A.sch.left.pt K) :
     (fun i => x.eval (s i)) ≠ 0 := by
   obtain ⟨i, hi⟩ := hs.exists_isUnit x.support
@@ -160,22 +162,34 @@ theorem coords_ne_zero (hs : L.Generates s) {K : Type} [Field K] (x : A.sch.left
 noncomputable def embedPt (hs : L.Generates s) (x : CPt A) : PS σ :=
   PS.mk (fun i => x.val.eval (s i)) (coords_ne_zero hs x.val)
 
+omit [FiniteDimensional ℚ F] in
+theorem pt_eq_of_lift (hs : L.Generates s)
+    (hi : IsClosedImmersion (prod.lift A.sch.hom hs.hom)) {K : Type} [CommRing K]
+    {z w : A.sch.left.pt K} (h₁ : A.sch.hom.pt z = A.sch.hom.pt w)
+    (h₂ : hs.hom.pt z = hs.hom.pt w) : z = w := by
+  have e' : (prod.lift A.sch.hom hs.hom).pt z = (prod.lift A.sch.hom hs.hom).pt w := by
+    refine Scheme.pt.ext (prod.hom_ext ?_ ?_)
+    · rw [Scheme.pt.hom_pt, Scheme.pt.hom_pt, Category.assoc, Category.assoc, prod.lift_fst]
+      exact congrArg Scheme.pt.hom h₁
+    · rw [Scheme.pt.hom_pt, Scheme.pt.hom_pt, Category.assoc, Category.assoc, prod.lift_snd]
+      exact congrArg Scheme.pt.hom h₂
+  exact Scheme.Hom.pt_injective _ e'
+
 theorem embedPt_injective (hs : L.Generates s)
     (hi : IsClosedImmersion (prod.lift A.sch.hom hs.hom)) :
     Function.Injective (embedPt hs) := by
   intro x y h
   obtain ⟨a, ha⟩ := (ps_mk_eq_mk_iff _ _).mp h
   have hx := hs.hasCoords.rep x.val
-  have hy := (hs.hasCoords.rep y.val).unit_smul a
-  rw [ha] at hy
+  have hy : PSpace.Rep (hs.hom.pt y.val) (fun i => x.val.eval (s i)) :=
+    ha ▸ (hs.hasCoords.rep y.val).unit_smul a
   have e : hs.hom.pt x.val = hs.hom.pt y.val := hx.unique hy
-  have e' : (prod.lift A.sch.hom hs.hom).pt x.val = (prod.lift A.sch.hom hs.hom).pt y.val := by
-    refine Scheme.pt.ext (prod.hom_ext ?_ ?_)
-    · simp only [Scheme.pt.hom_pt, Category.assoc, prod.lift_fst]
-      exact congrArg Scheme.pt.hom (x.property.trans y.property.symm)
-    · simp only [Scheme.pt.hom_pt, Category.assoc, prod.lift_snd]
-      exact congrArg Scheme.pt.hom e
-  exact AGp.pt.ext (Scheme.Hom.pt_injective _ e')
+  exact AGp.pt.ext (pt_eq_of_lift hs hi (x.property.trans y.property.symm) e)
+
+theorem eval_embedPt_rep (hs : L.Generates s) {P : MvPolynomial σ ℂ} {n : ℕ}
+    (hP : P.IsHomogeneous n) (x : CPt A) :
+    eval (embedPt hs x).rep P = 0 ↔ eval (fun i => x.val.eval (s i)) P = 0 :=
+  ps_eval_rep_eq_zero_iff hP rfl
 
 /-- The equations of the image, over `ℂ`. -/
 noncomputable def eqns (hs : L.Generates s) : Set (MvPolynomial σ ℂ) :=
@@ -193,7 +207,7 @@ theorem range_embedPt [Finite σ] (hs : L.Generates s)
   constructor
   · rintro ⟨x, rfl⟩ _ ⟨q, hq, rfl⟩
     obtain ⟨n, hn⟩ := hq.1
-    rw [ps_eval_rep_eq_zero_iff (hn.map _) rfl, eval_map]
+    rw [eval_embedPt_rep hs (hn.map _), eval_map]
     have := (PSpace.Rep.exists_lift_iff A.sch.hom hs.hom (s₀ F)
       (hs.hasCoords.rep x.val)).mp ⟨x.val, x.property, rfl⟩ q hq
     rwa [Sp.toRingHom_pt] at this
@@ -203,7 +217,7 @@ theorem range_embedPt [Finite σ] (hs : L.Generates s)
     have hu : PSpace.Unimod w.rep := PSpace.unimod_of_isUnit (isUnit_iff_ne_zero.mpr hi')
     obtain ⟨z, hz, hzy⟩ := (PSpace.Rep.exists_lift_iff A.sch.hom hs.hom (s₀ F)
       (PSpace.rep_ofVec _ hu)).mpr fun q hq => by
-        rw [Sp.toRingHom_pt, ← eval_map]
+        rw [Sp.toRingHom_pt, coe_eval₂Hom, ← eval_map]
         exact hw _ ⟨q, hq, rfl⟩
     refine ⟨(model A).mkPt z hz, ?_⟩
     have hz' := hs.hasCoords.rep z
@@ -223,13 +237,13 @@ theorem isIrreducible_range_embedPt (hs : L.Generates s) :
     IsIrreducible (Set.range (embedPt hs)) := by
   refine ⟨Set.range_nonempty_iff_nonempty.mpr ⟨0⟩, ps_isPreirreducible ?_⟩
   rintro P Q m n hP hQ ⟨_, ⟨x, rfl⟩, hx⟩ ⟨_, ⟨y, rfl⟩, hy⟩
-  rw [Ne, ps_eval_rep_eq_zero_iff hP rfl] at hx
-  rw [Ne, ps_eval_rep_eq_zero_iff hQ rfl] at hy
+  rw [Ne, eval_embedPt_rep hs hP] at hx
+  rw [Ne, eval_embedPt_rep hs hQ] at hy
   obtain ⟨z, hzP, hzQ⟩ := exists_eval_ne_zero_and (sft A) (φ₀ F) hs hP hQ ⟨x, hx⟩ ⟨y, hy⟩
-  refine ⟨embedPt hs z, ⟨z, rfl⟩, ?_, ?_⟩
-  · rw [Ne, ps_eval_rep_eq_zero_iff hP rfl]
+  refine ⟨embedPt hs ((model A).mkPt z.val z.property), ⟨_, rfl⟩, ?_, ?_⟩
+  · rw [Ne, eval_embedPt_rep hs hP]
     exact hzP
-  · rw [Ne, ps_eval_rep_eq_zero_iff hQ rfl]
+  · rw [Ne, eval_embedPt_rep hs hQ]
     exact hzQ
 
 /-- Hilbert basis: finitely many of the equations cut out the same locus. -/

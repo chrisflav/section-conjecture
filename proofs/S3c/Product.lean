@@ -1,4 +1,4 @@
-import masser.Scaffold.S3.WeilMachine
+import proofs.S3b.WeilMachine
 import Mathlib.AlgebraicGeometry.Geometrically.Integral
 import Mathlib.AlgebraicGeometry.Noetherian
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
@@ -67,6 +67,10 @@ noncomputable abbrev prod : AbVar k where
     infer_instance
   integral := geometricallyIntegral_prod A
   group := inferInstance
+
+instance : IsProper (prod A).sch.hom := (prod A).proper
+
+instance : GeometricallyIntegral (prod A).sch.hom := (prod A).integral
 
 variable {A} {R : Type} [CommRing R] [Algebra k R]
 
