@@ -56,14 +56,21 @@ Scaffold changes from the verification (2026-12-23):
    lie in `K₀(ratios of P)` (degree comparison of S8a).
 6. S3b `weilHeight_mul` now assumes `L.Generates s` and `M.Generates t` (it was false:
    all `sᵢ` may vanish at `y`).
+7. S0 `IsDefinedOverQbar` also requires `ι 0` to be an algebraic point and a negation
+   law with algebraic coefficients (so item 5 needs no `Aut(ℂ/ℚ̄)` argument).
 8. S4a is model-based (`exists_uniformization_of_model`, interface from
    `wt/wip/proofs/S4a/Interface.lean`); `ProjGroup.HasModel` bundles the model, and
    `exists_uniformization` now takes `E.HasModel`. `masser_core` (S8a) and
    `masser_embedded` (S8c) take `hM : E.HasModel`; `exists_embedded` (S9a) returns
-   `E.HasModel` (to be realised by `AGp.fromCommOver A.sch`). **Open:** Poincaré (S8b) must
-   also deliver models for its simple factors; its statement is not yet changed.
-7. S0 `IsDefinedOverQbar` also requires `ι 0` to be an algebraic point and a negation
-   law with algebraic coefficients (so item 5 needs no `Aut(ℂ/ℚ̄)` argument).
+   `E.HasModel` (to be realised by `AGp.fromCommOver A.sch`). Poincaré (S8b) no longer needs
+   to deliver models: see item 9.
+9. `masser_core` (S8a) takes `hU : Nonempty (Uniformization E)` instead of `hM`; S8c derives
+   it from `hM` via S4a. New `ProjGroup.restrict` (closed irreducible subgroup as a
+   `ProjGroup σ`) in S8/Poincare; `poincare` now returns abelian subvarieties `Bᵢ ⊆ E` with
+   `fᵢ : E →+ Bᵢ`, `∑ fᵢ = [n]`, restrictions simple and defined over `ℚ̄`, inherited
+   uniformizations, and `IsAlgHom`. New interface `isAlgHom_projection` (S8b).
+10. S8b `isAlgHom_projection`: `hf` is now `∀ h ∈ H, ∀ k ∈ K, f (h + k) = n • h` (the old
+   `n x - f x ∈ K` determines `f` only up to divisibility).
 
 ## Proof chosen
 

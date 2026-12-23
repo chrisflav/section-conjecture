@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# aslot FILE [SECONDS]: pslot for the assembled tree wt/wip/assembled.
+# Module names are relative to wt/wip, e.g. assembled/S0/Embedded.lean is
+# `assembled.S0.Embedded`. Writes .olean files to tmp/olean-asm. Only `nt.*` is taken
+# from drafts/masser/.olean; `masser.*` and `proofs.*` imports are refused.
+set -o pipefail
+D=/home/christian/.claude/jobs/761fbc8e/tmp
+ROOT=$D/wt/wip
+OUT=$D/olean-asm
+NT=$D/olean-asm-nt
+f="$(realpath "$1")"; t="${2:-1800}"
+if grep -qE '^import (masser|proofs)\.' "$f"; then
+  echo "aslot: $f imports masser.* or proofs.*" >&2; exit 2
+fi
+mkdir -p "$NT"
+[ -e "$NT/nt" ] || ln -s "$D/drafts/masser/.olean/nt" "$NT/nt"
+rel="${f#$ROOT/}"; o="$OUT/${rel%.lean}.olean"; mkdir -p "$(dirname "$o")"
+while :; do
+  for i in 1 2; do
+    exec 9>"$D/bin/slot$i"
+    if flock -n 9; then
+      cd $D/sc
+      LP="$(lake env printenv LEAN_PATH 2>/dev/null)"
+      LEAN_NUM_THREADS=2 timeout "$t" nice -n 10 \
+        lake env env LEAN_PATH="$OUT:$NT:$LP" lean -R "$ROOT" -o "$o" "$f" 2>&1 \
+        | grep -v 'has local changes'
+      exit "${PIPESTATUS[0]}"
+    fi
+  done
+  sleep 1
+done

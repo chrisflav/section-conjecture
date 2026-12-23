@@ -36,6 +36,7 @@ theorem affineHeight_sum_monomials_le {κ ι : Type*} [Finite κ] [Finite ι]
         d * affineHeight x := by
   have hc : (Set.range fun p : Σ k, {m // m ∈ S k} => c p.1 p.2).Finite := Set.finite_range _
   have hx : (Set.range x).Finite := Set.finite_range x
+  rw [add_assoc]
   refine ((Emb.budget_arch (log_natCast_nonneg N)).add ((Emb.budget_logsAff hc).add
     ((Emb.budget_logsAff hx).mul (Nat.cast_nonneg d)))).aff fun v k => ?_
   have hcard : ((S k).card : ℝ) ≤ exp (log N) := by
@@ -51,17 +52,19 @@ theorem affineHeight_sum_monomials_le {κ ι : Type*} [Finite κ] [Finite ι]
 
 end Budget
 
-/-- `affineHeight_sum_monomials_le` for algebraic complex numbers. -/
-theorem affineHeight_sum_monomials_le_complex {κ ι : Type*} [Finite κ] [Finite ι]
+/-- `affineHeight_sum_monomials_le` for algebraic complex numbers, bounding the projective
+height. -/
+theorem projectiveHeight_sum_monomials_le_complex {κ ι : Type*} [Finite κ] [Finite ι]
     (S : κ → Finset (ι →₀ ℕ)) (c : κ → (ι →₀ ℕ) → ℂ) (d N : ℕ)
     (hS : ∀ k, ∀ m ∈ S k, ∑ i ∈ m.support, m i ≤ d) (hN : ∀ k, (S k).card ≤ N) (x : ι → ℂ)
     (hc : ∀ k m, IsAlgebraic ℚ (c k m)) (hx : ∀ i, IsAlgebraic ℚ (x i)) :
-    affineHeight (fun k => ∑ m ∈ S k, c k m * ∏ i ∈ m.support, x i ^ m i) ≤
+    projectiveHeight (fun k => ∑ m ∈ S k, c k m * ∏ i ∈ m.support, x i ^ m i) ≤
       log N + affineHeight (fun p : Σ k, {m // m ∈ S k} => c p.1 p.2) +
         d * affineHeight x := by
   let c' : κ → (ι →₀ ℕ) → Qb := fun k m => lift (c k m) (hc k m)
   let x' : ι → Qb := fun i => lift (x i) (hx i)
-  have h := affineHeight_sum_monomials_le S c' d N hS hN x'
+  have h := (projectiveHeight_le_affineHeight _).trans
+    (affineHeight_sum_monomials_le S c' d N hS hN x')
   have e1 : (fun k => ∑ m ∈ S k, c k m * ∏ i ∈ m.support, x i ^ m i) =
       fun k => Qb.val (∑ m ∈ S k, c' k m * ∏ i ∈ m.support, x' i ^ m i) := by
     funext k
@@ -69,18 +72,32 @@ theorem affineHeight_sum_monomials_le_complex {κ ι : Type*} [Finite κ] [Finit
   have e2 : (fun p : Σ k, {m // m ∈ S k} => c p.1 p.2) =
       fun p => Qb.val (c' p.1 p.2) := rfl
   have e3 : x = fun i => Qb.val (x' i) := rfl
-  rw [e1, e2, affineHeight_map, affineHeight_map]
-  conv_rhs => rw [e3, affineHeight_map]
+  have h1 : projectiveHeight (fun k => Qb.val (∑ m ∈ S k, c' k m *
+      ∏ i ∈ m.support, x' i ^ m i)) = projectiveHeight (fun k => ∑ m ∈ S k, c' k m *
+      ∏ i ∈ m.support, x' i ^ m i) := projectiveHeight_map Qb.val _
+  have h2 : affineHeight (fun p : Σ k, {m // m ∈ S k} => Qb.val (c' p.1 p.2)) =
+      affineHeight (fun p : Σ k, {m // m ∈ S k} => c' p.1 p.2) := affineHeight_map Qb.val _
+  have h3 : affineHeight (fun i => Qb.val (x' i)) = affineHeight x' := affineHeight_map Qb.val _
+  rw [e1, e2, h1, h2]
+  conv_rhs => rw [e3, h3]
   exact h
 
 variable {σ τ : Type} [Fintype σ] [Fintype τ]
 
 omit [Fintype σ] in
 /-- The affine height of a vector with a coordinate `1` is its projective height. -/
-theorem affineHeight_nrep (x : PS σ) : affineHeight (nrep x) = projectiveHeight (nrep x) := by
+theorem affineHeight_nrep (x : PS σ) (hx : ∀ i, IsAlgebraic ℚ (nrep x i)) :
+    affineHeight (nrep x) = projectiveHeight (nrep x) := by
+  let y : σ → Qb := fun i => lift (nrep x i) (hx i)
+  have h1 : affineHeight (fun i => Qb.val (y i)) = affineHeight y := affineHeight_map Qb.val _
+  have h2 : projectiveHeight (fun i => Qb.val (y i)) = projectiveHeight y :=
+    projectiveHeight_map Qb.val _
+  have e : nrep x = fun i => Qb.val (y i) := rfl
+  rw [e, h1, h2]
   refine projectiveHeight_congr ?_
   rw [Option.range_elim]
-  exact Set.insert_eq_of_mem ⟨idx x, nrep_idx x⟩
+  refine Set.insert_eq_of_mem ⟨idx x, Subtype.ext ?_⟩
+  exact nrep_idx x
 
 omit [Fintype σ] in
 /-- The sum of the exponents of a monomial of a form of degree `d`. -/
@@ -115,10 +132,9 @@ theorem exists_height_map_le (E : ProjGroup σ) (E' : ProjGroup τ)
   -- the height constant
   let N : ℕ := ∑ j, ∑ i, (F j i).support.card
   let Cj : J → ℝ := fun j => log N +
-    affineHeight (fun p : Σ i, {m // m ∈ (F j i).support} => (F j i).coeff p.2)
+    affineHeight (fun p : Σ i, {m // m ∈ (F j i).support} => (F j p.1).coeff p.2)
   have hCj : ∀ j, 0 ≤ Cj j := fun j => add_nonneg (log_natCast_nonneg N) (affineHeight_nonneg _)
   let C : ℝ := 1 + ∑ j, Cj j + Module.finrank ℚ K₀
-  have hC1 : ∑ j, Cj j + Module.finrank ℚ K₀ ≤ C - 1 := by simp [C]
   have hCs : 0 ≤ ∑ j, Cj j := Finset.sum_nonneg fun j _ => hCj j
   refine ⟨C, by positivity, fun x hx => ?_⟩
   set v := nrep (E.ι x) with hv
@@ -126,21 +142,20 @@ theorem exists_height_map_le (E : ProjGroup σ) (E' : ProjGroup τ)
   obtain ⟨j, hj⟩ := hcov x
   have hfx := hrep x j hj
   set u : τ → ℂ := fun i => eval v (F j i) with hu
-  have hscale : (fun i => eval (E.ι x).rep (F j i)) =
-      (E.ι x).rep (idx (E.ι x)) ^ d • u := by
-    funext i
-    rw [rep_eq_smul_nrep, eval_smul_of_isHomogeneous (hhom j i)]
-    rfl
+  have hs : ∀ i, eval (E.ι x).rep (F j i) = (E.ι x).rep (idx (E.ι x)) ^ d * u i := by
+    intro i
+    conv_lhs => rw [rep_eq_smul_nrep (E.ι x)]
+    rw [Masser.Hilbert.eval_smul_of_isHomogeneous (hhom j i)]
   obtain ⟨h0, he⟩ := nrep_eq hfx
   have hc0 : (E.ι x).rep (idx (E.ι x)) ^ d ≠ 0 := pow_ne_zero _ (rep_idx_ne_zero _)
   have hu0 : u (idx (E'.ι (f x))) ≠ 0 := by
     have := h0
-    rw [hscale] at this
+    simp only [hs] at this
     exact right_ne_zero_of_mul this
   have hnrep : nrep (E'.ι (f x)) = fun i => (u (idx (E'.ι (f x))))⁻¹ * u i := by
-    rw [he, hscale]
+    rw [he]
     funext i
-    simp only [Pi.smul_apply, smul_eq_mul]
+    simp only [hs]
     rw [mul_div_mul_left _ _ hc0, div_eq_inv_mul]
   have hua : ∀ i, IsAlgebraic ℚ (u i) := fun i => by
     rw [hu]
@@ -155,7 +170,7 @@ theorem exists_height_map_le (E : ProjGroup σ) (E' : ProjGroup τ)
   · -- the height
     rw [height_eq hfa, height_eq hx, hnrep,
       projectiveHeight_smul_complex hua (hua _).inv (inv_ne_zero hu0)]
-    have hb := affineHeight_sum_monomials_le_complex (fun i => (F j i).support)
+    have hb := projectiveHeight_sum_monomials_le_complex (fun i => (F j i).support)
       (fun i m => (F j i).coeff m) d N (fun i m hm => (sum_support_eq (hhom j i) hm).le)
       (fun i => (Finset.single_le_sum (f := fun i => (F j i).support.card)
         (fun _ _ => Nat.zero_le _) (Finset.mem_univ i)).trans
@@ -166,10 +181,11 @@ theorem exists_height_map_le (E : ProjGroup σ) (E' : ProjGroup τ)
       funext i
       rw [hu]
       exact eval_eq _ _
-    rw [← hu', ← hv, affineHeight_nrep] at hb
+    have hvh : affineHeight v = projectiveHeight v := affineHeight_nrep _ hva
+    rw [← hu', hvh] at hb
     have hj' : Cj j ≤ ∑ j, Cj j :=
       Finset.single_le_sum (fun j _ => hCj j) (Finset.mem_univ j)
-    have := (projectiveHeight_le_affineHeight u).trans hb
+    have := hb
     have hfin : (0 : ℝ) ≤ Module.finrank ℚ K₀ := Nat.cast_nonneg _
     linarith
   · -- the degree

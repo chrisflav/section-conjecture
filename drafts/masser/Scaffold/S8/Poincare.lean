@@ -50,7 +50,7 @@ theorem poincare (E : ProjGroup σ) (hE : E.IsAbelian) (hQ : E.IsDefinedOverQbar
   sorry
 
 /-- Regularity of the Poincaré projections: for abelian subvarieties `H, K` with `H + K = E`
-and `H ∩ K` finite, a homomorphism `f : E → H` with `n x - f x ∈ K` is algebraic. Suggested
+and `H ∩ K` finite, a homomorphism `f : E → H` with `f (h + k) = n h` is algebraic. Suggested
 proof: the graph of `f` modulo `H ∩ K` maps bijectively onto `E`; in characteristic `0` its
 function field is that of `E`, so `f` is rational, and translates make it a complete
 system. -/
@@ -60,7 +60,7 @@ theorem isAlgHom_projection (E : ProjGroup σ) (hE : E.IsAbelian) (hQ : E.IsDefi
     (hHQ : (E.restrict H hHc hHi).IsDefinedOverQbar)
     (hKQ : (E.restrict K hKc hKi).IsDefinedOverQbar)
     (hsup : H ⊔ K = ⊤) (hinf : Finite ↥(H ⊓ K)) (n : ℕ) (hn : 0 < n) (f : E.G →+ H)
-    (hf : ∀ x, n • x - (f x : E.G) ∈ K) :
+    (hf : ∀ h ∈ H, ∀ k ∈ K, (f (h + k) : E.G) = n • h) :
     ∃ d : ℕ, E.IsAlgHom (E.restrict H hHc hHi) d f := by
   sorry
 

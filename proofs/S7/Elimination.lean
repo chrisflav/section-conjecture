@@ -52,8 +52,10 @@ theorem exists_minors (A : C → ρ → MvPolynomial τ ℂ) :
     choose g hg using hpre
     refine ⟨_, ⟨g, rfl⟩, ?_⟩
     rw [hdet]
-    have hli' : LinearIndependent ℂ (fun r => Matrix.transpose (Matrix.of fun r r' => v (g r') r) r) := by
-      have : (fun r => Matrix.transpose (Matrix.of fun r r' => v (g r') r) r) = fun r => ((e r : s) : ρ → ℂ) := by
+    have hli' : LinearIndependent ℂ
+        (fun r => Matrix.transpose (Matrix.of fun r r' => v (g r') r) r) := by
+      have : (fun r => Matrix.transpose (Matrix.of fun r r' => v (g r') r) r) =
+          fun r => ((e r : s) : ρ → ℂ) := by
         funext r
         ext r'
         simp [hg]
@@ -68,7 +70,8 @@ theorem exists_minors (A : C → ρ → MvPolynomial τ ℂ) :
     have hu : IsUnit (Matrix.of fun r r' => v (g r') r) := (Matrix.isUnit_iff_isUnit_det _).mpr
       (Ne.isUnit hq)
     have hli := Matrix.linearIndependent_cols_iff_isUnit.mpr hu
-    have htop : Submodule.span ℂ (Set.range fun r => Matrix.transpose (Matrix.of fun r r' => v (g r') r) r) =
+    have htop : Submodule.span ℂ
+        (Set.range fun r => Matrix.transpose (Matrix.of fun r r' => v (g r') r) r) =
         ⊤ := hli.span_eq_top_of_card_eq_finrank (by
           rw [Module.finrank_fintype_fun_eq_card])
     refine eq_top_iff.mpr (htop ▸ Submodule.span_mono ?_)
