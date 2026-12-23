@@ -1,4 +1,4 @@
-import masser.Scaffold.S7.Philippon
+import proofs.S7b.ZeroEstimate
 import masser.Scaffold.S7.Subgroups
 import masser.Scaffold.S5.Coordinates
 import proofs.S7c.Dim
@@ -53,6 +53,19 @@ theorem fst_eq_zero_of_finite {G : Type*} [AddCommGroup G] (H : AddSubgroup (ℂ
       ⟨k • p, H.nsmul_mem hp k, rfl⟩) hH
   simpa [hne] using h
 
+/-- The zero estimate S7b for `𝔾_a × E`, stated on `ℂ × E.G`. -/
+theorem zero_estimate_gaProd (E : ProjGroup σ) :
+    ∃ c : ℝ, 1 ≤ c ∧ ∀ D : ℕ, 1 ≤ D → ∀ T : Finset (ℂ × E.G), 0 ∈ T →
+      ∀ p : MvPolynomial (Fin 2 × σ) ℂ, (∃ m ≤ D, p.IsHomogeneous m) →
+      (∀ x ∈ PS.dim (Set.range E.gaProdι) • (T : Set (ℂ × E.G)),
+        eval (E.gaProdι x).rep p = 0) →
+      (∃ x : ℂ × E.G, eval (E.gaProdι x).rep p ≠ 0) →
+      ∃ H : AddSubgroup (ℂ × E.G), E.gaProd.IsAlgSubgroup H ∧ H ≠ ⊤ ∧
+        (((QuotientAddGroup.mk : ℂ × E.G → (ℂ × E.G) ⧸ H) '' (T : Set (ℂ × E.G))).ncard : ℝ) *
+            PS.deg (E.gaProdι '' H) ≤
+          c * (D : ℝ) ^ (PS.dim (Set.range E.gaProdι) - PS.dim (E.gaProdι '' H)) :=
+  ProjGroup.zero_estimate E.gaProd
+
 end S7c
 
 open S7c PS
@@ -69,10 +82,10 @@ theorem special_zero_estimate (E : ProjGroup σ) (hE : E.IsSimple) (U : Uniformi
           PS.lin (ℓ i.succ) (E.ι (s • P)) / PS.lin (ℓ 0) (E.ι (s • P))) Q = 0) →
       ∃ s₀ : ℕ, 1 ≤ s₀ ∧ (s₀ : ℝ) ≤ C * (D : ℝ) ^ (2 * U.g + 1) ∧ s₀ • P = 0 := by
   classical
-  obtain ⟨c, hc1, hc⟩ := ProjGroup.zero_estimate E.gaProd
-  set n := dim (Set.range E.gaProd.ι)
+  obtain ⟨c, hc1, hc⟩ := zero_estimate_gaProd E
+  set n := dim (Set.range E.gaProdι)
   have hn : n ≤ U.g + 1 := by
-    have := dim_gaProd_le E
+    have : n ≤ dim (Set.range E.ι) + 1 := dim_gaProd_le E
     rwa [← U.g_eq] at this
   refine ⟨(U.g + 1) * (c + 1), by positivity, fun D hD P Q hQ0 hQD hvan => ?_⟩
   by_contra hcon
@@ -98,7 +111,7 @@ theorem special_zero_estimate (E : ProjGroup σ) (hE : E.IsSimple) (U : Uniformi
     rw [Prod.smul_mk, nsmul_eq_mul, mul_one]
   -- the value of `p` at `(z, x)`
   have heval : ∀ (z : ℂ) (x : E.G), PS.lin (ℓ 0) (E.ι x) ≠ 0 →
-      (eval (E.gaProd.ι (z, x)).rep p = 0 ↔
+      (eval (E.gaProdι (z, x)).rep p = 0 ↔
         eval (Option.elim · z fun i => PS.lin (ℓ i.succ) (E.ι x) / PS.lin (ℓ 0) (E.ι x)) Q =
           0) := by
     intro z x hx
@@ -107,10 +120,11 @@ theorem special_zero_estimate (E : ProjGroup σ) (hE : E.IsSimple) (U : Uniformi
       eval_segreVec_segreHom ℓ hQD z _ hx, mul_eq_zero,
       or_iff_right (pow_ne_zero _ (show (∑ i, (ℓ 0 i : ℂ) * (E.ι x).rep i) ≠ 0 from hx))]
     rfl
-  have hvanT : ∀ x ∈ n • ((T : Finset E.gaProd.G) : Set E.gaProd.G), eval (E.gaProd.ι x).rep p = 0 := by
+  have hvanT : ∀ x ∈ n • (T : Set (ℂ × E.G)), eval (E.gaProdι x).rep p = 0 := by
     intro x hx
     have hx' : x ∈ n • ((fun m : ℕ => m • ((1 : ℂ), P)) '' Set.Iio (S₁ + 1)) := by
-      simpa [T, Finset.coe_image, Finset.coe_range] using hx
+      rw [Finset.coe_image, Finset.coe_range] at hx
+      exact hx
     obtain ⟨m, hm, rfl⟩ := exists_eq_nsmul_of_mem_nsmul _ _ _ hx'
     have hmR : (m : ℝ) ≤ (U.g + 1) * (c + 1) * (D : ℝ) ^ (U.g + 1) := by
       have h1 : (m : ℝ) ≤ (U.g + 1 : ℕ) * S₁ := by
@@ -121,7 +135,7 @@ theorem special_zero_estimate (E : ProjGroup σ) (hE : E.IsSimple) (U : Uniformi
     obtain ⟨hl0, hQm⟩ := hvan m hmR
     rw [hsmul]
     exact (heval _ _ hl0).mpr hQm
-  have hne : ∃ x : E.gaProd.G, eval (E.gaProd.ι x).rep p ≠ 0 := by
+  have hne : ∃ x : ℂ × E.G, eval (E.gaProdι x).rep p ≠ 0 := by
     obtain ⟨z, x, hx, hQx⟩ := exists_eval_ne_zero (fun x : E.G => PS.lin (ℓ 0) (E.ι x) ≠ 0)
       (fun x i => PS.lin (ℓ i.succ) (E.ι x) / PS.lin (ℓ 0) (E.ι x)) hℓ hQ0
     exact ⟨(z, x), fun h => hQx ((heval z x hx).mp h)⟩
@@ -129,7 +143,7 @@ theorem special_zero_estimate (E : ProjGroup σ) (hE : E.IsSimple) (U : Uniformi
   have hcount' : (((QuotientAddGroup.mk : ℂ × E.G → (ℂ × E.G) ⧸ H) ''
       (T : Set (ℂ × E.G))).ncard : ℝ) * deg (E.gaProdι '' (H : Set (ℂ × E.G))) ≤
         c * (D : ℝ) ^ (U.g + 1) :=
-    hcount.trans (by gcongr; exact hDpow _ (Nat.sub_le_of_le_add (by omega)))
+    hcount.trans (mul_le_mul_of_nonneg_left (hDpow _ ((Nat.sub_le _ _).trans hn)) (by linarith))
   have hdeg0 : 0 ≤ deg (E.gaProdι '' (H : Set (ℂ × E.G))) := by
     obtain ⟨k, -, hk⟩ := exists_deg_eq (E.gaProdι '' (H : Set (ℂ × E.G)))
       ⟨_, 0, H.zero_mem, rfl⟩
@@ -152,13 +166,13 @@ theorem special_zero_estimate (E : ProjGroup σ) (hE : E.IsSimple) (U : Uniformi
         Finset.card_range]
       have := congrArg Prod.fst h
       rw [hsmul, hsmul] at this
-      exact_mod_cast this
+      simpa using this
     obtain ⟨k, hk, hdk⟩ := exists_deg_eq (E.gaProdι '' (H : Set (ℂ × E.G)))
       ⟨_, 0, H.zero_mem, rfl⟩
-    rw [Set.ncard_image_of_injOn hinj, hcard, hdk] at hcount'
+    rw [hinj.ncard_image, hcard, hdk] at hcount'
     have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast hk
     have : ((S₁ + 1 : ℕ) : ℝ) ≤ ((S₁ + 1 : ℕ) : ℝ) * k := le_mul_of_one_le_right (by positivity) hk1
-    push_cast at this
+    push_cast at this hcount'
     linarith
   · -- `H = ℂ × B`, `B` finite
     obtain ⟨B, hBfin, rfl⟩ := ProjGroup.eq_prod_of_infinite_fst E hE H hHalg hHtop hinf
@@ -191,12 +205,15 @@ theorem special_zero_estimate (E : ProjGroup σ) (hE : E.IsSimple) (U : Uniformi
         refine hcon (s + 1) (by omega) ?_ ?_
         · calc ((s + 1 : ℕ) : ℝ) ≤ S₁ := by exact_mod_cast (by omega : s + 1 ≤ S₁)
             _ ≤ (c + 1) * (D : ℝ) ^ (U.g + 1) := hS₁le
-            _ ≤ (U.g + 1) * (c + 1) * (D : ℝ) ^ (2 * U.g + 1) := by
-                rw [mul_assoc]
-                refine le_mul_of_one_le_of_le (by linarith [(Nat.cast_nonneg U.g : (0 : ℝ) ≤ U.g)])
-                  (by gcongr; exact pow_le_pow_right₀ hD1 (by omega))
+            _ ≤ (c + 1) * (D : ℝ) ^ (2 * U.g + 1) := by
+                gcongr
+                omega
+            _ ≤ (U.g + 1) * ((c + 1) * (D : ℝ) ^ (2 * U.g + 1)) :=
+                le_mul_of_one_le_left (by positivity)
+                  (by linarith [(Nat.cast_nonneg U.g : (0 : ℝ) ≤ U.g)])
+            _ = (U.g + 1) * (c + 1) * (D : ℝ) ^ (2 * U.g + 1) := by ring
         · have : a • P + (s + 1) • P = a • P + 0 := by
-            rw [add_zero, ← add_nsmul, ← he, add_assoc]
+            rw [add_zero, ← add_nsmul, ← add_assoc, ← he]
           exact add_left_cancel this
       rcases lt_or_gt_of_ne hne with h | h
       · exact key a b h hb hab
@@ -207,7 +224,7 @@ theorem special_zero_estimate (E : ProjGroup σ) (hE : E.IsSimple) (U : Uniformi
       obtain ⟨x₀, hx₀, rfl⟩ := Finset.mem_image.mp hq
       refine Finset.card_le_card_of_injOn (fun x => x - x₀) (fun x hx => ?_)
         (fun x _ y _ h => sub_left_injective h)
-      simp only [Finset.coe_filter, Set.mem_setOf_eq] at hx
+      simp only [Finset.coe_filter, Set.mem_ofPred_eq] at hx
       have := QuotientAddGroup.eq.mp hx.2
       simp only [Set.Finite.mem_toFinset, SetLike.mem_coe]
       have h2 := (AddSubgroup.mem_prod.mp this).2

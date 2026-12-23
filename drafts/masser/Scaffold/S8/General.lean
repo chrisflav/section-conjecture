@@ -10,6 +10,7 @@ Let `q` be a function on the algebraic points with `q(m P) = m² q(P)` and
 
 Proof: if `q(P) ≤ c D^(-κ)` then `h(m P) ≤ 2 m² q(P) + C₁ ≤ c₀` for `m ≤ C D^(κ/2)`;
 push to the simple factors with `exists_height_map_le` (S8b), apply `masser_core`
+(its uniformization from `exists_uniformization E hM`, inherited by the factors)
 (S8a) to each, and use finiteness of the joint kernel. About 1–2k lines.
 -/
 

@@ -49,17 +49,21 @@ theorem pt_mk {v : Fin 2 → ℂ} (hv : v ≠ 0) {u : σ → ℂ} (hu : u ≠ 0)
   unfold pt
   rw [PS.mk_eq_mk_iff]
   refine ⟨a * b, ?_⟩
-  rw [ha, hb, Units.smul_def, Units.smul_def, tens_smul, Units.val_mul]
+  simp only [ha, hb, Units.smul_def, tens_smul, Units.val_mul]
 
 theorem exists_rep_pt (v : PS (Fin 2)) (x : PS σ) :
     ∃ c : ℂˣ, (pt v x).rep = c • tens v.rep x.rep :=
   PS.exists_rep_eq_smul rfl
 
 /-- The point at infinity `[0 : 1]` of `ℙ¹`. -/
-def infty : PS (Fin 2) := PS.mk ![0, 1] fun h => one_ne_zero (by simpa using congrFun h 1)
+def infty : PS (Fin 2) := PS.mk (![0, 1] : Fin 2 → ℂ) fun h => by
+  have := congrFun h (1 : Fin 2)
+  simp at this
 
 /-- The finite point `[1 : z]` of `ℙ¹`. -/
-def fin (z : ℂ) : PS (Fin 2) := PS.mk ![1, z] fun h => one_ne_zero (by simpa using congrFun h 0)
+def fin (z : ℂ) : PS (Fin 2) := PS.mk (![1, z] : Fin 2 → ℂ) fun h => by
+  have := congrFun h (0 : Fin 2)
+  simp at this
 
 theorem rep_zero_eq_zero_iff (v : PS (Fin 2)) : v.rep 0 = 0 ↔ v = infty := by
   constructor
@@ -78,7 +82,7 @@ theorem rep_zero_eq_zero_iff (v : PS (Fin 2)) : v.rep 0 = 0 ↔ v = infty := by
     funext k
     fin_cases k <;> simp [h0]
   · rintro rfl
-    obtain ⟨c, hc⟩ := PS.exists_rep_eq_smul (rfl : infty = infty)
+    obtain ⟨c, hc⟩ := PS.exists_rep_eq_smul (x := infty) rfl
     rw [hc]
     simp
 
@@ -96,10 +100,11 @@ theorem eq_infty_or_fin (v : PS (Fin 2)) : v = infty ∨ ∃ z, v = fin z := by
     · simp [mul_div_cancel₀ _ h0]
 
 theorem fin_ne_infty (z : ℂ) : fin z ≠ infty := by
-  rw [← rep_zero_eq_zero_iff]
-  obtain ⟨c, hc⟩ := PS.exists_rep_eq_smul (rfl : fin z = fin z)
-  rw [hc]
-  simp
+  intro h
+  rw [← rep_zero_eq_zero_iff] at h
+  obtain ⟨c, hc⟩ := PS.exists_rep_eq_smul (x := fin z) rfl
+  rw [hc] at h
+  simp at h
 
 theorem fin_injective : Function.Injective fin := by
   intro z w h
@@ -107,14 +112,19 @@ theorem fin_injective : Function.Injective fin := by
   obtain ⟨c, hc⟩ := (PS.mk_eq_mk_iff _ _).mp h
   have h0 := congrFun hc 0
   have h1 := congrFun hc 1
-  simp only [Units.smul_def, Pi.smul_apply, smul_eq_mul, Matrix.cons_val_zero,
-    Matrix.cons_val_one, mul_one] at h0 h1
+  simp only [Units.smul_def, Pi.smul_apply, smul_eq_mul] at h0 h1
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, mul_one] at h0 h1
   rw [h0, one_mul] at h1
   exact h1.symm
 
 end Tens
 
 /-! ### Continuity -/
+
+theorem mk_congr {α : Type} {v w : α → ℂ} (h : v = w) (hv : v ≠ 0) (hw : w ≠ 0) :
+    PS.mk v hv = PS.mk w hw := by
+  subst h
+  rfl
 
 theorem continuous_of_linear {α β : Type} (g : β → MvPolynomial α ℂ)
     (hg : ∀ k, (g k).IsHomogeneous 1) (F : PS α → PS β)
@@ -132,19 +142,19 @@ variable {σ : Type}
 
 theorem continuous_pt_right (v : PS (Fin 2)) : Continuous (pt (σ := σ) v) :=
   continuous_of_linear (fun k => C (v.rep k.1) * X k.2)
-    (fun k => (isHomogeneous_X ℂ k.2).C_mul _) _ fun x => ⟨_, by
-      unfold pt
-      congr 1
-      funext k
-      simp [tens]⟩
+    (fun k => (isHomogeneous_X ℂ k.2).C_mul _) _ fun x => by
+      refine ⟨?_, mk_congr ?_ _ _⟩
+      · exact tens_ne_zero (PS.rep_ne_zero v) (PS.rep_ne_zero x)
+      · funext k
+        simp [tens]
 
 theorem continuous_pt_left (x : PS σ) : Continuous fun v : PS (Fin 2) => pt v x :=
   continuous_of_linear (fun k => C (x.rep k.2) * X k.1)
-    (fun k => (isHomogeneous_X ℂ k.1).C_mul _) _ fun v => ⟨_, by
-      unfold pt
-      congr 1
-      funext k
-      simp [tens, mul_comm]⟩
+    (fun k => (isHomogeneous_X ℂ k.1).C_mul _) _ fun v => by
+      refine ⟨?_, mk_congr ?_ _ _⟩
+      · exact tens_ne_zero (PS.rep_ne_zero v) (PS.rep_ne_zero x)
+      · funext k
+        simp [tens, mul_comm]
 
 /-! ### The binary forms -/
 
@@ -160,7 +170,7 @@ theorem eval_aeval_poly {α : Type} (g : α → Polynomial ℂ) (p : MvPolynomia
 /-- A binary form vanishing at infinitely many points `(1, z)` vanishes. -/
 theorem eval_eq_zero_of_infinite {p : MvPolynomial (Fin 2) ℂ} {n : ℕ} (hp : p.IsHomogeneous n)
     (h : {z : ℂ | eval ![1, z] p = 0}.Infinite) (v : Fin 2 → ℂ) : eval v p = 0 := by
-  have h1 : aeval ![Polynomial.C 1, Polynomial.X] p = 0 := by
+  have h1 : aeval (![Polynomial.C 1, Polynomial.X] : Fin 2 → Polynomial ℂ) p = 0 := by
     refine Polynomial.eq_zero_of_infinite_isRoot _ (h.mono fun z hz => ?_)
     simp only [Polynomial.IsRoot, eval_aeval_poly]
     convert hz using 2
@@ -182,7 +192,7 @@ theorem eval_eq_zero_of_infinite {p : MvPolynomial (Fin 2) ℂ} {n : ℕ} (hp : 
       · simp [mul_div_cancel₀ _ hv0]
     rw [this, eval_smul_of_isHomogeneous hp, hfin, mul_zero]
   by_cases hv0 : v 0 = 0
-  · have h2 : aeval ![Polynomial.X, Polynomial.C 1] p = 0 := by
+  · have h2 : aeval (![Polynomial.X, Polynomial.C 1] : Fin 2 → Polynomial ℂ) p = 0 := by
       refine Polynomial.eq_zero_of_infinite_isRoot _
         ((Set.finite_singleton (0 : ℂ)).infinite_compl.mono fun t ht => ?_)
       simp only [Polynomial.IsRoot, eval_aeval_poly]
@@ -190,7 +200,7 @@ theorem eval_eq_zero_of_infinite {p : MvPolynomial (Fin 2) ℂ} {n : ℕ} (hp : 
       simpa using ht
     have := congrArg (Polynomial.eval 0) h2
     rw [eval_aeval_poly, Polynomial.eval_zero] at this
-    have hv' : v = v 1 • fun i => (![Polynomial.X, Polynomial.C 1] i).eval 0 := by
+    have hv' : v = v 1 • fun i => ((![Polynomial.X, Polynomial.C 1] : Fin 2 → Polynomial ℂ) i).eval 0 := by
       funext i
       fin_cases i <;> simp [hv0]
     rw [hv', eval_smul_of_isHomogeneous hp, this, mul_zero]
