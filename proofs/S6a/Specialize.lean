@@ -166,9 +166,7 @@ lemma exists_lift (hM : M ≠ 0) {F : (MvPolynomial (Fin (r + 1)) k)[X]} {c : k}
     intro q
     rw [Polynomial.eval_map, Polynomial.eval_map, ← AlgHom.coe_toRingHom, Polynomial.hom_eval₂]
     congr 1
-    · ext b
-      simp only [RingHom.coe_comp, Function.comp_apply, AlgHom.coe_toRingHom, φ]
-      exact truncEps_specMap y M hM b
+    · exact RingHom.ext fun b => truncEps_specMap y M hM b
     · simp [x]
   have hn : IsNilpotent (Polynomial.aeval x P) := by
     rw [Polynomial.coe_aeval_eq_eval]
@@ -178,7 +176,7 @@ lemma exists_lift (hM : M ≠ 0) {F : (MvPolynomial (Fin (r + 1)) k)[X]} {c : k}
     refine isUnit_of_truncEps hM ?_
     rw [hε, ← Polynomial.derivative_map]
     exact h1
-  obtain ⟨ρ, ⟨hρn, hρ⟩, -⟩ := Polynomial.existsUnique_nilpotent_sub_and_aeval_eq_zero P hn hu
+  obtain ⟨ρ, ⟨hρn, hρ⟩, -⟩ := Polynomial.existsUnique_nilpotent_sub_and_aeval_eq_zero hn hu
   refine ⟨ρ, ?_, ?_⟩
   · rw [Polynomial.coe_aeval_eq_eval, Polynomial.eval_map] at hρ
     exact hρ

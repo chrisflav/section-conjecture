@@ -29,6 +29,7 @@ noncomputable abbrev bcHom (φ : B.sch ⟶ A.sch) : bc B ⟶ bc A :=
   (Over.pullback (bcMap k)).map φ
 
 theorem bcHom_left_π (φ : B.sch ⟶ A.sch) : (bcHom φ).left ≫ π A = π B ≫ φ.left := by
+  change ((Over.pullback (bcMap k)).map φ).left ≫ pullback.fst A.sch.hom (bcMap k) = _
   rw [Over.pullback_map_left]
   exact pullback.lift_fst _ _ _
 
@@ -38,7 +39,9 @@ theorem value_bcHom (L : A.sch.left.Line) (φ : B.sch ⟶ A.sch) :
         (Bridge.toLineBundle ((π A).lineMap L)) (bcHom φ) =
       Bridge.toPic _ ((π B).lineMap (φ.left.lineMap L)) := by
   unfold CubePicardValue.Construction.CubePicardClass.value
-  rw [← Bridge.toPic_apply, ← Bridge.toPic_lineMap, ← MonoidHom.comp_apply,
+  rw [← Bridge.toPic_apply, ← Bridge.toPic_lineMap]
+  congr 1
+  rw [← MonoidHom.comp_apply,
     ← Scheme.Hom.comp_lineMap, bcHom_left_π, Scheme.Hom.comp_lineMap, MonoidHom.comp_apply]
 
 variable (A) in

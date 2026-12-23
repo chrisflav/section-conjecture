@@ -78,7 +78,7 @@ theorem le_finrank_of_primitive {u : A} (hu1 : u ∈ Aν 1)
     LinearMap.proj j
   have hΦ₀ : ∀ x : D, Φ₀ x = ∑ j : Fin e, algebraMap 𝔅 A (x j) * u ^ (j : ℕ) := by
     intro x
-    simp [Φ₀]
+    simp [Φ₀, LinearMap.proj_apply]
   have hmem : ∀ x : D, Φ₀ x ∈ Aν ν := by
     intro x
     rw [hΦ₀]
@@ -101,7 +101,7 @@ theorem le_finrank_of_primitive {u : A} (hu1 : u ∈ Aν 1)
         ← IsScalarTower.algebraMap_apply, IsScalarTower.algebraMap_apply 𝔅 A 𝕃]
     have h3 := Fintype.linearIndependent_iff.mp pb.basis.linearIndependent _ h2
     funext j
-    exact Subtype.ext (IsFractionRing.injective 𝔅 𝕂 (by rw [h3 j, map_zero]; rfl))
+    exact Subtype.ext (IsFractionRing.injective 𝔅 𝕂 (by rw [h3 j]; simp))
   have := LinearMap.finrank_le_finrank_of_injective hinj
   rw [Module.finrank_pi_fintype] at this
   simp only [finrank_homogeneousSubmodule] at this

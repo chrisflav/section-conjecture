@@ -18,6 +18,7 @@ namespace Masser
 variable {σ : Type} [Fintype σ]
 
 theorem masser_embedded (E : ProjGroup σ) (hE : E.IsAbelian) (hQ : E.IsDefinedOverQbar)
+    (hM : E.HasModel)
     (q : E.G → ℝ) (C₁ : ℝ)
     (hq : ∀ (m : ℕ) (P : E.G), PS.IsAlgPt (E.ι P) → q (m • P) = (m : ℝ) ^ 2 * q P)
     (hh : ∀ P : E.G, PS.IsAlgPt (E.ι P) → PS.height (E.ι P) ≤ 2 * q P + C₁) :

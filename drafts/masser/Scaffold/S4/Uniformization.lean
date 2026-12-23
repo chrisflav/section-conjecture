@@ -1,6 +1,9 @@
 import masser.Scaffold.S6.Hilbert
 import Mathlib.Analysis.Calculus.FDeriv.Basic
 import Mathlib.Analysis.SpecialFunctions.Exp
+import OAI.NumberTheory.Transcendence.MixedTate.AV.Motive
+import OAI.NumberTheory.Transcendence.MixedTate.AV.Lie
+import OAI.NumberTheory.Transcendence.Geo.Proj.Tautological
 
 /-!
 # S4a. Theta uniformization of an embedded complex abelian variety
@@ -20,7 +23,16 @@ pulled-back `O(1)`; growth from the factor of automorphy `exp(π H(z,ω) + …)`
 Estimated 20–40k lines (largest analytic stage). An algebraic alternative for the upper
 bound: define `θ(2z) = Dup(θ(z))` by the duplication polynomials (needs `[2]^*O(1)`
 cut out by forms of degree 4) — the lower bound then still needs the functional equation.
+
+**Model form (2026-12-23).** openai/math proves most of uniformization for scheme models
+(`exp`, lattice, Appell–Humbert theta frames, `AGp.fromCommOver`). So S4a is stated for an
+embedded `E` with an algebraic model (`ProjGroup.HasModel`): an OAI abelian variety
+`A : AGp (Sp k)`, a complex point `s` of the base, sections `t` generating a line bundle,
+and `e : A.pt s ≃+ E.G` under which `E.ι` is given by the coordinates `t`. The deliverable is
+`exists_uniformization_of_model`; `exists_uniformization` follows.
 -/
+
+open CategoryTheory AlgebraicGeometry OAI.NumberTheory.Transcendence
 
 namespace Masser
 
@@ -47,9 +59,27 @@ structure Uniformization (E : ProjGroup σ) where
   /-- … and discrete. -/
   discrete : ∃ ε : ℝ, 0 < ε ∧ ∀ ω ∈ exp.ker, ω ≠ 0 → ε ≤ ‖ω‖
 
-theorem exists_uniformization (E : ProjGroup σ) (hE : E.IsAbelian) :
-    Nonempty (Uniformization E) := by
+theorem exists_uniformization_of_model (E : ProjGroup σ)
+    {k : Type} [Field k] (A : AGp (Sp k)) (hA : A.AbVar) (s : (Sp k).pt ℂ)
+    {L : A.alg.X.Line} {t : σ → A.alg.X.Raw} (ht : L.Generates t)
+    (e : A.pt s ≃+ E.G)
+    (he : ∀ x : A.pt s, ∃ h : (fun i => x.val.eval (t i)) ≠ 0,
+      E.ι (e x) = PS.mk (fun i => x.val.eval (t i)) h) :
+    ∃ U : Uniformization E, U.g = Module.finrank ℂ (A.Lie s) := by
   sorry
+
+/-- `E` has an algebraic model: the data of `exists_uniformization_of_model`. -/
+def ProjGroup.HasModel (E : ProjGroup σ) : Prop :=
+  ∃ (k : Type) (_ : Field k) (A : AGp (Sp k)) (_ : A.AbVar) (s : (Sp k).pt ℂ)
+    (L : A.alg.X.Line) (t : σ → A.alg.X.Raw) (_ : L.Generates t) (e : A.pt s ≃+ E.G),
+    ∀ x : A.pt s, ∃ h : (fun i => x.val.eval (t i)) ≠ 0,
+      E.ι (e x) = PS.mk (fun i => x.val.eval (t i)) h
+
+theorem exists_uniformization (E : ProjGroup σ) (hE : E.HasModel) :
+    Nonempty (Uniformization E) := by
+  obtain ⟨k, _, A, hA, s, L, t, ht, e, he⟩ := hE
+  obtain ⟨U, -⟩ := exists_uniformization_of_model E A hA s ht e he
+  exact ⟨U⟩
 
 theorem Uniformization.g_eq {E : ProjGroup σ} (U : Uniformization E) :
     U.g = PS.dim (Set.range E.ι) := by

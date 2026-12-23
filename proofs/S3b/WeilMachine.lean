@@ -348,7 +348,8 @@ theorem exists_chart_rel (hw : L.Generates w) (f : X ⟶ Sp R)
   have e1 : f.polyRaw w q x = w i x ^ n * ((↑(v⁻¹) : X.Raw) x * t x) := by
     rw [hw.hasCoords.polyRaw_eq f hq, Pi.mul_apply, Hom.rawMap_apply,
       poly_eq i hq _ (show g x ∈ relChart (Sp R) i from hx'), map_mul, map_pow,
-      Hom.mapOs_germOs, hc, RegOn.germOs_sectionOf, ← Hom.rawMap_apply, prod_lift_rawMap_relX, Pi.mul_apply, Pi.pow_apply, ← mul_assoc, ← mul_pow,
+      Hom.mapOs_germOs, hc, RegOn.germOs_sectionOf, ← Hom.rawMap_apply, prod_lift_rawMap_relX,
+      Pi.mul_apply, Pi.pow_apply, ← mul_assoc, ← mul_pow,
       ← Pi.mul_apply, hw.hasCoords.unit_mul i]
   rw [map_mul, Pi.mul_apply, Scheme.Hom.polyRaw_X, e1, ← hvx]
   calc v.val x ^ n * t x = v.val x ^ n * ((v.val x * (↑(v⁻¹) : X.Raw) x) * t x) := by

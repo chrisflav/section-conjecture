@@ -34,7 +34,7 @@ namespace Masser
 variable {σ : Type} [Fintype σ]
 
 theorem masser_core (E : ProjGroup σ) (hE : E.IsSimple) (hQ : E.IsDefinedOverQbar)
-    (c₀ : ℝ) :
+    (hM : E.HasModel) (c₀ : ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∃ κ μ : ℕ, ∀ D : ℕ, 1 ≤ D → ∀ P : E.G, PS.IsAlgPt (E.ι P) →
       PS.degree (E.ι P) ≤ D →
       (∀ m : ℕ, (m : ℝ) ≤ C * (D : ℝ) ^ κ → PS.height (E.ι (m • P)) ≤ c₀) →
