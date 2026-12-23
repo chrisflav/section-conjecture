@@ -1,0 +1,4 @@
+import OAI.AlgebraicGeometry.Quotients.FiniteDescent.GeometricCubeUniversal
+
+open OAI.AlgebraicGeometry.Quotients.FiniteDescent
+#print axioms GeometricCubeUniversal.Construction.GeometricCubeClass.universal_class

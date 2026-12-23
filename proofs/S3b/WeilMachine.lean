@@ -2,6 +2,20 @@ import nt.NeronTate
 import Mathlib.NumberTheory.Padics.Complex
 import OAI.NumberTheory.Transcendence.Arith.AlgHeight.Operations
 
+/-!
+# S3b. The Weil height machine for `AV.weilHeight` (partial)
+
+* `exists_projectiveHeight_le`: the final target, same statement as the scaffold. On a
+  principal open `D(f)` contained in the unit locus of some `t i`, the ratios `t j / t i`
+  are `a j / f ^ n` with `a j ∈ R` (`exists_goodDenom`). Finitely many such `f` generate the
+  unit ideal (`exists_finset_goodDenom`), so at each point some `f` does not vanish and the
+  coordinates are proportional to the values of the polynomials `a j` in the generators `r`.
+  These have height `O(1 + h(r(x)))` (`exists_projectiveHeight_eval_le`).
+* `not_forall_weilHeight_mul`: the scaffold statement `weilHeight_mul` is false without a
+  hypothesis on `s` (take `s = 0`).
+* `exists_abs_weilHeight_sub_le` is not proved here.
+-/
+
 open CategoryTheory Limits AlgebraicGeometry SAV OAI.NumberTheory.Transcendence SectionConjecture
 
 namespace Masser
@@ -204,7 +218,8 @@ theorem exists_projectiveHeight_le [FiniteDimensional ℚ F] {R : Type} [CommRin
   have := Fintype.ofFinite σ
   obtain ⟨S, hS, h1⟩ := exists_finset_goodDenom (R := R) ht
   choose i n a ha using hS
-  have hpoly : ∀ b : R, ∃ P : MvPolynomial r F, MvPolynomial.aeval (fun x : r => (x : R)) P = b := by
+  have hpoly : ∀ b : R, ∃ P : MvPolynomial r F,
+      MvPolynomial.aeval (fun x : r => (x : R)) P = b := by
     intro b
     have hb : b ∈ Algebra.adjoin F (Set.range (fun x : r => (x : R))) := by
       rw [Subtype.range_coe_subtype, Finset.setOfPred_mem, hr]
@@ -286,7 +301,7 @@ theorem not_forall_weilHeight_mul [FiniteDimensional ℚ F] (A : AbVar F) :
     zero_add] at this
   have hle : Arith.height (2 : ℚ) ≤ Arith.projectiveHeight (![1, 2] : Fin 2 → ℚ) := by
     rw [← Arith.affineHeight_of_one ⟨0, rfl⟩]
-    exact Arith.height_le_affineHeight (Set.finite_range _) 1
+    exact Arith.height_le_affineHeight (x := (![1, 2] : Fin 2 → ℚ)) (Set.finite_range _) 1
   rw [Arith.height_eq, Rat.logHeight₁_eq_log_max, Module.finrank_self, ← this] at hle
   norm_num at hle
   have : (0 : ℝ) < Real.log 2 := Real.log_pos one_lt_two

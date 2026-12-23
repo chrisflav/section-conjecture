@@ -142,11 +142,14 @@ def IsSimple : Prop :=
   E.IsAbelian ∧ ∀ H : AddSubgroup E.G, E.IsAlgSubgroup H → (H : Set E.G).Finite ∨ H = ⊤
 
 /-- Defined over `ℚ̄`: the Zariski closure is cut out by polynomials with algebraic
-coefficients and the addition law has algebraic coefficients. -/
+coefficients, the origin is an algebraic point, and the addition and negation laws have
+algebraic coefficients. -/
 def IsDefinedOverQbar : Prop :=
   (∃ S : Finset (MvPolynomial σ ℂ), (∀ p ∈ S, ∀ m, IsAlgebraic ℚ (p.coeff m)) ∧
     (∀ p ∈ S, ∃ n, p.IsHomogeneous n) ∧ closure (Set.range E.ι) = PS.zeroLocus S) ∧
-  IsLocalLaw (fun a => IsAlgebraic ℚ a) E.ι E.ι fun x y => E.ι (x + y)
+  PS.IsAlgPt (E.ι 0) ∧
+  IsLocalLaw (fun a => IsAlgebraic ℚ a) E.ι E.ι (fun x y => E.ι (x + y)) ∧
+  ∃ d, IsLocalMap (fun a => IsAlgebraic ℚ a) d E.ι E.ι fun x => -x
 
 /-- A homomorphism given by a complete system of homogeneous polynomials of degree `d`
 with algebraic coefficients. -/
@@ -154,7 +157,7 @@ def IsAlgHom {τ : Type} [Fintype τ] (E' : ProjGroup τ) (d : ℕ) (f : E.G →
   IsLocalMap (fun a => IsAlgebraic ℚ a) d E.ι E'.ι f
 
 /-- **Fields of definition of multiples.** For `E` defined over `ℚ̄` there is a number field
-`K₀` (containing the coefficients of the addition law) such that the ratios of the
+`K₀` (containing the coefficients of the addition law and the ratios of `ι 0`) such that the ratios of the
 coordinates of `m P` lie in `K₀(ratios of P)`. Proof: induction on `m`; at each step a
 nonvanishing law `E j` gives `(m + 1) P` with coordinates `E j (P, m P)`, whose ratios
 are `K₀`-rational functions of the ratios of `P` and of `m P` (bihomogeneity). -/

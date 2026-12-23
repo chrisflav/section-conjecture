@@ -12,8 +12,10 @@ import Mathlib.NumberTheory.Padics.Complex
 * `exists_abs_weilHeight_sub_le`: two generating families of isomorphic line bundles
   give heights differing by `O(1)` on algebraic points (Hindry–Silverman Thm B.3.2(b),
   via the Nullstellensatz on the proper variety `A`).
-* `weilHeight_mul`: the products `sᵢ tⱼ` generate `L ⊗ M` and the height is additive
-  exactly (Segre; `Arith.projectiveHeight` of a tensor product).
+* `weilHeight_mul`: for generating families `s` of `L` and `t` of `M`, the products
+  `sᵢ tⱼ` generate `L ⊗ M` and the height is additive exactly (Segre;
+  `Arith.projectiveHeight` of a tensor product). Without the generation hypotheses it is
+  false (all `sᵢ` may vanish at `y`).
 -/
 
 open CategoryTheory Limits AlgebraicGeometry SAV OAI.NumberTheory.Transcendence SectionConjecture
@@ -44,7 +46,8 @@ theorem exists_abs_weilHeight_sub_le {σ τ : Type} [Finite σ] [Finite τ]
   sorry
 
 theorem weilHeight_mul {σ τ : Type} [Finite σ] [Finite τ]
-    {s : σ → A.sch.left.Raw} {t : τ → A.sch.left.Raw} (y : A.Point F̄) :
+    {L M : A.sch.left.Line} {s : σ → A.sch.left.Raw} {t : τ → A.sch.left.Raw}
+    (hs : L.Generates s) (ht : M.Generates t) (y : A.Point F̄) :
     AV.weilHeight (fun i : σ × τ => s i.1 * t i.2) (A.map F̄.val y) =
       AV.weilHeight s (A.map F̄.val y) + AV.weilHeight t (A.map F̄.val y) := by
   sorry

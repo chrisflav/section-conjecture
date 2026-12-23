@@ -72,7 +72,7 @@ lemma eval_map_real (hP : ∀ ν ≥ N, (f ν : ℚ) = P.eval (ν : ℚ)) {ν : 
 lemma growth_le_natDegree (hP : ∀ ν ≥ N, (f ν : ℚ) = P.eval (ν : ℚ)) :
     growth f ≤ P.natDegree :=
   growth_le_of_eventually_le (Q := P.map (algebraMap ℚ ℝ)) (N := N)
-    (natDegree_map _).le fun ν hν => (eval_map_real hP hν).le
+    (natDegree_map _).le fun _ hν => (eval_map_real hP hν).le
 
 lemma tendsto_div_pow (hP : ∀ ν ≥ N, (f ν : ℚ) = P.eval (ν : ℚ)) :
     Tendsto (fun ν : ℕ => (f ν : ℝ) / (ν : ℝ) ^ P.natDegree) atTop
@@ -163,6 +163,46 @@ theorem exists_nat_factorial_mul_leadingCoeff (hP : ∀ ν ≥ N, (f ν : ℚ) =
   refine ⟨m.toNat, by omega, ?_⟩
   rw [hm]
   exact_mod_cast (Int.toNat_of_nonneg hm0.le).symm
+
+/-- Comparison of degrees: if `f ≤ c g` then `deg P_f ≤ deg P_g`. -/
+lemma natDegree_le_of_le {g : ℕ → ℕ} {Q : ℚ[X]} {M : ℕ} {c : ℝ}
+    (hP : ∀ ν ≥ N, (f ν : ℚ) = P.eval (ν : ℚ)) (hP0 : P ≠ 0)
+    (hQ : ∀ ν ≥ M, (g ν : ℚ) = Q.eval (ν : ℚ)) (h : ∀ ν, (f ν : ℝ) ≤ c * g ν) :
+    P.natDegree ≤ Q.natDegree := by
+  by_contra hlt
+  replace hlt := not_le.mp hlt
+  have hpow : Tendsto (fun ν : ℕ => ((ν : ℝ) ^ (P.natDegree - Q.natDegree))⁻¹) atTop (𝓝 0) :=
+    ((tendsto_pow_atTop (by omega)).comp tendsto_natCast_atTop_atTop).inv_tendsto_atTop
+  have h2 := ((tendsto_div_pow hQ).const_mul c).mul hpow
+  rw [mul_zero] at h2
+  have hle : (P.leadingCoeff : ℝ) ≤ 0 := by
+    refine le_of_tendsto_of_tendsto (tendsto_div_pow hP) h2 ?_
+    filter_upwards [eventually_ge_atTop 1] with ν hν
+    have hν' : (0 : ℝ) < ν := by exact_mod_cast hν
+    have hsplit : (ν : ℝ) ^ P.natDegree =
+        (ν : ℝ) ^ Q.natDegree * (ν : ℝ) ^ (P.natDegree - Q.natDegree) := by
+      rw [← pow_add]; congr 1; omega
+    have hA : (0 : ℝ) < (ν : ℝ) ^ Q.natDegree := by positivity
+    have hB : (0 : ℝ) < (ν : ℝ) ^ (P.natDegree - Q.natDegree) := by positivity
+    rw [hsplit]
+    calc (f ν : ℝ) / ((ν : ℝ) ^ Q.natDegree * (ν : ℝ) ^ (P.natDegree - Q.natDegree))
+        ≤ (c * g ν) / ((ν : ℝ) ^ Q.natDegree * (ν : ℝ) ^ (P.natDegree - Q.natDegree)) :=
+          div_le_div_of_nonneg_right (h ν) (by positivity)
+      _ = _ := by field_simp
+  have := leadingCoeff_pos hP hP0
+  have : (0 : ℝ) < P.leadingCoeff := by exact_mod_cast this
+  linarith
+
+/-- Comparison of leading coefficients in equal degree. -/
+lemma leadingCoeff_le_of_le {g : ℕ → ℕ} {Q : ℚ[X]} {M : ℕ} {c : ℝ}
+    (hP : ∀ ν ≥ N, (f ν : ℚ) = P.eval (ν : ℚ)) (hQ : ∀ ν ≥ M, (g ν : ℚ) = Q.eval (ν : ℚ))
+    (hdeg : P.natDegree = Q.natDegree) (h : ∀ ν, (f ν : ℝ) ≤ c * g ν) :
+    (P.leadingCoeff : ℝ) ≤ c * Q.leadingCoeff := by
+  have h2 := (tendsto_div_pow hQ).const_mul c
+  rw [← hdeg] at h2
+  refine le_of_tendsto_of_tendsto' (tendsto_div_pow hP) h2 fun ν => ?_
+  rw [← mul_div_assoc]
+  exact div_le_div_of_nonneg_right (h ν) (by positivity)
 
 /-- If `f ≥ 1` everywhere and `f` is eventually `P`, then `P ≠ 0`. -/
 lemma ne_zero_of_one_le (hP : ∀ ν ≥ N, (f ν : ℚ) = P.eval (ν : ℚ)) (h1 : ∀ ν, 1 ≤ f ν) :

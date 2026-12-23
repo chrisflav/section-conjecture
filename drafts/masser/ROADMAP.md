@@ -34,7 +34,8 @@ Proposed statement changes go through the coordinator.
 | P1 | S1b, S1c | **done** (`Analysis.lean`; `Scaffold/S1/Interpolation.lean`, `Grid.lean`) |
 | P2 | S2a, S2b | **done** (`Arithmetic.lean`; `Scaffold/S2/Liouville.lean`, `Siegel.lean`). S2b now needs `0 ≤ H`. |
 | P3–P6 | S2c, S3d, S5a, S4b | assigned |
-| P7–P8 | S0 API, S3b | assigned |
+| P7 | S0 API | in progress: API in `wt/wip/proofs/S0/Embedded.lean` (against the S0 of 09:43; the 2026-12-23 `IsDefinedOverQbar` change below is newer) |
+| P8 | S3b | `exists_projectiveHeight_le` (target) **proved** in `wt/wip/proofs/S3b/WeilMachine.lean`; it also disproves the old `weilHeight_mul` (`Masser.not_forall_weilHeight_mul`) |
 | P9 | S6a | assigned |
 | P17 | S8a (after verifying S7b/S8a) | assigned; S7b/S8a verified, changes applied (below) |
 | others | — | open |
@@ -52,6 +53,10 @@ Scaffold changes from the verification (2026-12-23):
 4. S5b′: `exists_independent_coords` takes the denominator `ℓ₀` as input.
 5. S0 gains `exists_ratios_nsmul_subset` / `exists_degree_nsmul_le`: the ratios of `mP`
    lie in `K₀(ratios of P)` (degree comparison of S8a).
+6. S3b `weilHeight_mul` now assumes `L.Generates s` and `M.Generates t` (it was false:
+   all `sᵢ` may vanish at `y`).
+7. S0 `IsDefinedOverQbar` also requires `ι 0` to be an algebraic point and a negation
+   law with algebraic coefficients (so item 5 needs no `Aut(ℂ/ℚ̄)` argument).
 
 ## Proof chosen
 

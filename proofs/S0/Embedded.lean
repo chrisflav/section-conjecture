@@ -83,23 +83,29 @@ def lin (ℓ : σ → ℤ) [Fintype σ] (x : PS σ) : ℂ := ∑ i, (ℓ i : ℂ
 
 end PS
 
-/-- Bihomogeneous polynomial tuples `E j` give a map `X × Y ⇢ ℙ^σ` on the open set where
-they do not all vanish; `P` restricts the coefficients (e.g. to algebraic numbers). -/
+/-- A complete system of bihomogeneous laws: polynomial tuples `E j` of bidegree `(a, b)`
+such that at every `(x, y)` some `E j` does not vanish, and every nonvanishing `E j`
+represents `ιZ x y` (Lange–Ruppert, *Complete systems of addition laws on abelian
+varieties*, Invent. Math. 79 (1985)). `P` restricts the coefficients (e.g. to algebraic
+numbers). -/
 def IsLocalLaw {σ τ υ : Type} {X Y : Type} (P : ℂ → Prop) (ιX : X → PS τ) (ιY : Y → PS υ)
     (ιZ : X → Y → PS σ) : Prop :=
   ∃ (J : Type) (_ : Fintype J) (a b : ℕ) (E : J → σ → MvPolynomial (τ ⊕ υ) ℂ),
     (∀ j i m, P ((E j i).coeff m)) ∧
     (∀ j i, (E j i).IsWeightedHomogeneous
       (Sum.elim (fun _ => ((1 : ℕ), (0 : ℕ))) fun _ => ((0 : ℕ), (1 : ℕ))) (a, b)) ∧
-    ∀ x y, ∃ j, ∃ h : (fun i => eval (Sum.elim (ιX x).rep (ιY y).rep) (E j i)) ≠ 0,
+    (∀ x y, ∃ j, (fun i => eval (Sum.elim (ιX x).rep (ιY y).rep) (E j i)) ≠ 0) ∧
+    ∀ x y j (h : (fun i => eval (Sum.elim (ιX x).rep (ιY y).rep) (E j i)) ≠ 0),
       PS.mk _ h = ιZ x y
 
-/-- Homogeneous polynomial tuples `E j` of degree `d` represent the map `f` locally. -/
+/-- A complete system of homogeneous polynomial tuples `E j` of degree `d` for the map `f`:
+some `E j` is nonzero at every point, and every nonzero one represents `f`. -/
 def IsLocalMap {σ τ : Type} {X Y : Type} (P : ℂ → Prop) (d : ℕ) (ιX : X → PS τ)
     (ιY : Y → PS σ) (f : X → Y) : Prop :=
   ∃ (J : Type) (_ : Fintype J) (E : J → σ → MvPolynomial τ ℂ),
     (∀ j i m, P ((E j i).coeff m)) ∧ (∀ j i, (E j i).IsHomogeneous d) ∧
-    ∀ x, ∃ j, ∃ h : (fun i => eval (ιX x).rep (E j i)) ≠ 0, PS.mk _ h = ιY (f x)
+    (∀ x, ∃ j, (fun i => eval (ιX x).rep (E j i)) ≠ 0) ∧
+    ∀ x j (h : (fun i => eval (ιX x).rep (E j i)) ≠ 0), PS.mk _ h = ιY (f x)
 
 /-- A commutative group variety embedded in `ℙ^σ(ℂ)` (Masser–Wüstholz). -/
 structure ProjGroup (σ : Type) [Fintype σ] where
@@ -142,8 +148,8 @@ def IsDefinedOverQbar : Prop :=
     (∀ p ∈ S, ∃ n, p.IsHomogeneous n) ∧ closure (Set.range E.ι) = PS.zeroLocus S) ∧
   IsLocalLaw (fun a => IsAlgebraic ℚ a) E.ι E.ι fun x y => E.ι (x + y)
 
-/-- A homomorphism given locally by homogeneous polynomials of degree `d` with algebraic
-coefficients. -/
+/-- A homomorphism given by a complete system of homogeneous polynomials of degree `d`
+with algebraic coefficients. -/
 def IsAlgHom {τ : Type} [Fintype τ] (E' : ProjGroup τ) (d : ℕ) (f : E.G →+ E'.G) : Prop :=
   IsLocalMap (fun a => IsAlgebraic ℚ a) d E.ι E'.ι f
 
@@ -371,12 +377,13 @@ variable {σ : Type} [Fintype σ] (E : ProjGroup σ)
 /-- Over `ℚ̄`, the sum of two algebraic points is algebraic. -/
 theorem isAlgPt_add (hQ : E.IsDefinedOverQbar) {x y : E.G} (hx : PS.IsAlgPt (E.ι x))
     (hy : PS.IsAlgPt (E.ι y)) : PS.IsAlgPt (E.ι (x + y)) := by
-  obtain ⟨J, _, a, b, F, hF, hhom, hlaw⟩ := hQ.2
+  obtain ⟨J, _, a, b, F, hF, hhom, hex, hlaw⟩ := hQ.2
   obtain ⟨v, hv, hva, hvx⟩ := hx
   obtain ⟨w, hw, hwa, hwy⟩ := hy
   obtain ⟨c, hc⟩ := PS.exists_rep_eq_smul hvx
   obtain ⟨d, hd⟩ := PS.exists_rep_eq_smul hwy
-  obtain ⟨j, hj, hjxy⟩ := hlaw x y
+  obtain ⟨j, hj⟩ := hex x y
+  have hjxy := hlaw x y j hj
   let u : σ → ℂ := fun i => eval (Sum.elim v w) (F j i)
   have key : (fun i => eval (Sum.elim (E.ι x).rep (E.ι y).rep) (F j i)) =
       ((c : ℂ) ^ a * (d : ℂ) ^ b) • u := by
