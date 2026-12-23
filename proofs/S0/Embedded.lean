@@ -6,6 +6,7 @@ import Mathlib.Topology.LocallyClosed
 import Mathlib.Topology.Irreducible
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
+import Mathlib.FieldTheory.IntermediateField.Algebraic
 import OAI.NumberTheory.Transcendence.Arith.AlgHeight.Defs
 
 /-!
@@ -142,11 +143,14 @@ def IsSimple : Prop :=
   E.IsAbelian ∧ ∀ H : AddSubgroup E.G, E.IsAlgSubgroup H → (H : Set E.G).Finite ∨ H = ⊤
 
 /-- Defined over `ℚ̄`: the Zariski closure is cut out by polynomials with algebraic
-coefficients and the addition law has algebraic coefficients. -/
+coefficients, the origin is an algebraic point, and the addition and negation laws have
+algebraic coefficients. -/
 def IsDefinedOverQbar : Prop :=
   (∃ S : Finset (MvPolynomial σ ℂ), (∀ p ∈ S, ∀ m, IsAlgebraic ℚ (p.coeff m)) ∧
     (∀ p ∈ S, ∃ n, p.IsHomogeneous n) ∧ closure (Set.range E.ι) = PS.zeroLocus S) ∧
-  IsLocalLaw (fun a => IsAlgebraic ℚ a) E.ι E.ι fun x y => E.ι (x + y)
+  PS.IsAlgPt (E.ι 0) ∧
+  IsLocalLaw (fun a => IsAlgebraic ℚ a) E.ι E.ι (fun x y => E.ι (x + y)) ∧
+  ∃ d, IsLocalMap (fun a => IsAlgebraic ℚ a) d E.ι E.ι fun x => -x
 
 /-- A homomorphism given by a complete system of homogeneous polynomials of degree `d`
 with algebraic coefficients. -/
@@ -377,7 +381,7 @@ variable {σ : Type} [Fintype σ] (E : ProjGroup σ)
 /-- Over `ℚ̄`, the sum of two algebraic points is algebraic. -/
 theorem isAlgPt_add (hQ : E.IsDefinedOverQbar) {x y : E.G} (hx : PS.IsAlgPt (E.ι x))
     (hy : PS.IsAlgPt (E.ι y)) : PS.IsAlgPt (E.ι (x + y)) := by
-  obtain ⟨J, _, a, b, F, hF, hhom, hex, hlaw⟩ := hQ.2
+  obtain ⟨J, _, a, b, F, hF, hhom, hex, hlaw⟩ := hQ.2.2.1
   obtain ⟨v, hv, hva, hvx⟩ := hx
   obtain ⟨w, hw, hwa, hwy⟩ := hy
   obtain ⟨c, hc⟩ := PS.exists_rep_eq_smul hvx
@@ -415,6 +419,145 @@ theorem isAlgPt_succ_nsmul (hQ : E.IsDefinedOverQbar) {x : E.G} (hx : PS.IsAlgPt
   | n + 1 => by
     rw [succ_nsmul]
     exact E.isAlgPt_add hQ (isAlgPt_succ_nsmul hQ hx n) hx
+
+omit [Fintype σ] in
+/-- A point is the class of a vector whose entries are ratios of its coordinates. -/
+theorem _root_.Masser.PS.exists_rep_eq_smul_ratios (x : PS σ) :
+    ∃ (c : ℂˣ) (v : σ → ℂ), x.rep = c • v ∧ ∀ i, v i ∈ PS.ratios x := by
+  obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp x.rep_ne_zero
+  refine ⟨Units.mk0 _ hi₀, fun i => x.rep i / x.rep i₀, ?_, fun i => ⟨i, i₀, hi₀, rfl⟩⟩
+  funext i
+  simp only [Units.smul_def, Units.val_mk0, Pi.smul_apply, smul_eq_mul]
+  rw [mul_div_cancel₀ _ hi₀]
+
+omit [Fintype σ] in
+/-- The ratios of `mk u` lie in any field containing the entries of `u`. -/
+theorem _root_.Masser.PS.ratios_mk_subset {u : σ → ℂ} (hu : u ≠ 0) (L : IntermediateField ℚ ℂ)
+    (hL : ∀ i, u i ∈ L) : PS.ratios (PS.mk u hu) ⊆ L := by
+  rintro _ ⟨i, k, hk, rfl⟩
+  obtain ⟨a, ha⟩ := PS.exists_rep_eq_smul (x := PS.mk u hu) rfl
+  have hk' : u k ≠ 0 := by
+    intro h
+    apply hk
+    rw [ha, Pi.smul_apply, h, smul_zero]
+  rw [ha, Pi.smul_apply, Pi.smul_apply, Units.smul_def, Units.smul_def, smul_eq_mul,
+    smul_eq_mul, mul_div_mul_left _ _ a.ne_zero]
+  exact div_mem (hL i) (hL k)
+
+omit [Fintype σ] in
+/-- The ratios of an algebraic point are algebraic. -/
+theorem _root_.Masser.PS.IsAlgPt.isAlgebraic_of_mem_ratios {x : PS σ} (hx : PS.IsAlgPt x)
+    {r : ℂ} (hr : r ∈ PS.ratios x) : IsAlgebraic ℚ r := by
+  obtain ⟨v, hv, hva, rfl⟩ := hx
+  have h := PS.ratios_mk_subset hv (algebraicClosure ℚ ℂ)
+    (fun i => mem_algebraicClosure_iff.mpr (hva i)) hr
+  exact mem_algebraicClosure_iff.mp h
+
+omit [Fintype σ] in
+/-- The ratios of the coordinates of a point form a finite set. -/
+theorem _root_.Masser.PS.finite_ratios [Finite σ] (x : PS σ) : (PS.ratios x).Finite :=
+  (Set.finite_range fun p : σ × σ => x.rep p.1 / x.rep p.2).subset
+    (by rintro _ ⟨i, k, _, rfl⟩; exact ⟨(i, k), rfl⟩)
+
+/-- One number field `K₀` such that every field containing `K₀` and the ratios of `P`
+contains the ratios of all `m P`. -/
+theorem exists_field_ratios_nsmul (hE : E.IsDefinedOverQbar) :
+    ∃ K₀ : IntermediateField ℚ ℂ, FiniteDimensional ℚ K₀ ∧
+      ∀ L : IntermediateField ℚ ℂ, K₀ ≤ L → ∀ P : E.G, PS.ratios (E.ι P) ⊆ L →
+        ∀ m : ℕ, PS.ratios (E.ι (m • P)) ⊆ L := by
+  classical
+  obtain ⟨-, h0, ⟨J, _, a, b, F, hF, hhom, hex, hlaw⟩, -⟩ := hE
+  set S : Set ℂ := (⋃ (j : J) (i : σ), ((F j i).coeffs : Set ℂ)) ∪ PS.ratios (E.ι 0)
+  have hSfin : S.Finite :=
+    (Set.finite_iUnion fun j => Set.finite_iUnion fun i => (F j i).coeffs.finite_toSet).union
+      (PS.finite_ratios _)
+  have : Finite S := hSfin.to_subtype
+  refine ⟨IntermediateField.adjoin ℚ S, IntermediateField.finiteDimensional_adjoin ?_, ?_⟩
+  · rintro r (hr | hr)
+    · simp only [Set.mem_iUnion, Finset.mem_coe] at hr
+      obtain ⟨j, i, hr⟩ := hr
+      obtain ⟨m, -, rfl⟩ := MvPolynomial.mem_coeffs_iff.mp hr
+      exact (hF j i m).isIntegral
+    · exact (h0.isAlgebraic_of_mem_ratios hr).isIntegral
+  intro L hL P hP
+  have hcoeff : ∀ j i m, (F j i).coeff m ∈ L := by
+    intro j i m
+    by_cases hm : (F j i).coeff m = 0
+    · rw [hm]
+      exact zero_mem L
+    · refine hL (IntermediateField.subset_adjoin ℚ S (Or.inl ?_))
+      simp only [Set.mem_iUnion, Finset.mem_coe]
+      exact ⟨j, i, MvPolynomial.coeff_mem_coeffs m hm⟩
+  have step : ∀ x y : E.G, PS.ratios (E.ι x) ⊆ L → PS.ratios (E.ι y) ⊆ L →
+      PS.ratios (E.ι (x + y)) ⊆ L := by
+    intro x y hx hy
+    obtain ⟨c, v, hc, hv⟩ := PS.exists_rep_eq_smul_ratios (E.ι x)
+    obtain ⟨d, w, hd, hw⟩ := PS.exists_rep_eq_smul_ratios (E.ι y)
+    obtain ⟨j, hj⟩ := hex x y
+    have hjxy := hlaw x y j hj
+    let u : σ → ℂ := fun i => MvPolynomial.eval (Sum.elim v w) (F j i)
+    have key : (fun i => MvPolynomial.eval (Sum.elim (E.ι x).rep (E.ι y).rep) (F j i)) =
+        ((c : ℂ) ^ a * (d : ℂ) ^ b) • u := by
+      funext i
+      rw [hc, hd, Units.smul_def, Units.smul_def, eval_sumElim_smul (hhom j i)]
+      rfl
+    have hcd : IsUnit ((c : ℂ) ^ a * (d : ℂ) ^ b) :=
+      (c.isUnit.pow a).mul (d.isUnit.pow b)
+    have hu : u ≠ 0 := by
+      intro h
+      apply hj
+      rw [key, h, smul_zero]
+    have hxy : PS.mk u hu = E.ι (x + y) := by
+      refine Eq.trans ?_ hjxy
+      rw [PS.mk_eq_mk_iff]
+      exact ⟨hcd.unit⁻¹, by
+        rw [key, Units.smul_def, smul_smul, IsUnit.val_inv_mul, one_smul]⟩
+    rw [← hxy]
+    refine PS.ratios_mk_subset hu L fun i => MvPolynomial.eval_mem (fun m _ => hcoeff j i m) ?_
+    rintro (k | k)
+    · exact hx (hv k)
+    · exact hy (hw k)
+  intro m
+  induction m with
+  | zero =>
+    rw [zero_smul]
+    exact fun r hr => hL (IntermediateField.subset_adjoin ℚ S (Or.inr hr))
+  | succ m ih =>
+    rw [succ_nsmul]
+    exact step _ _ ih hP
+
+/-- **Fields of definition of multiples.** For `E` defined over `ℚ̄` there is a number field
+`K₀` (containing the coefficients of the addition law and the ratios of `ι 0`) such that
+the ratios of the coordinates of `m P` lie in `K₀(ratios of P)`. -/
+theorem exists_ratios_nsmul_subset (hE : E.IsDefinedOverQbar) :
+    ∃ K₀ : IntermediateField ℚ ℂ, FiniteDimensional ℚ K₀ ∧ ∀ (P : E.G) (m : ℕ),
+      PS.ratios (E.ι (m • P)) ⊆ (IntermediateField.adjoin K₀ (PS.ratios (E.ι P)) : Set ℂ) := by
+  obtain ⟨K₀, hK₀, h⟩ := E.exists_field_ratios_nsmul hE
+  refine ⟨K₀, hK₀, fun P m => ?_⟩
+  let L := (IntermediateField.adjoin K₀ (PS.ratios (E.ι P))).restrictScalars ℚ
+  refine h L (fun r hr => ?_) P (fun r hr => IntermediateField.subset_adjoin K₀ _ hr) m
+  exact (IntermediateField.adjoin K₀ (PS.ratios (E.ι P))).algebraMap_mem ⟨r, hr⟩
+
+/-- The degree comparison used in Masser 1984, §4: `[ℚ(mP) : ℚ] ≤ [K₀ : ℚ] [ℚ(P) : ℚ]`. -/
+theorem exists_degree_nsmul_le (hE : E.IsDefinedOverQbar) :
+    ∃ d₀ : ℕ, 1 ≤ d₀ ∧ ∀ P : E.G, PS.IsAlgPt (E.ι P) → ∀ m : ℕ,
+      PS.degree (E.ι (m • P)) ≤ d₀ * PS.degree (E.ι P) := by
+  obtain ⟨K₀, hK₀, h⟩ := E.exists_field_ratios_nsmul hE
+  refine ⟨Module.finrank ℚ K₀, Module.finrank_pos, fun P hP m => ?_⟩
+  set R := IntermediateField.adjoin ℚ (PS.ratios (E.ι P))
+  have : Finite (PS.ratios (E.ι P)) := (PS.finite_ratios _).to_subtype
+  have hR : FiniteDimensional ℚ R := IntermediateField.finiteDimensional_adjoin
+    fun r hr => (hP.isAlgebraic_of_mem_ratios hr).isIntegral
+  have hsub : PS.ratios (E.ι (m • P)) ⊆ (K₀ ⊔ R : IntermediateField ℚ ℂ) :=
+    h (K₀ ⊔ R) le_sup_left P
+      (fun r hr => le_sup_right (a := K₀) (IntermediateField.subset_adjoin ℚ _ hr)) m
+  have hle : IntermediateField.adjoin ℚ (PS.ratios (E.ι (m • P))) ≤ K₀ ⊔ R :=
+    IntermediateField.adjoin_le_iff.mpr hsub
+  calc PS.degree (E.ι (m • P))
+      ≤ Module.finrank ℚ (K₀ ⊔ R : IntermediateField ℚ ℂ) :=
+        IntermediateField.finrank_le_of_le_right hle
+    _ ≤ Module.finrank ℚ K₀ * Module.finrank ℚ R := IntermediateField.finrank_sup_le K₀ R
+    _ = Module.finrank ℚ K₀ * PS.degree (E.ι P) := rfl
 
 end ProjGroup
 

@@ -81,12 +81,14 @@ lemma natDegree_coeff_aeval {ι R : Type*} [CommRing R] [Algebra k R] {G : MvPol
     rwa [hG.degree_eq_sum_deg_support hα]
   · rw [finset_sum_coeff, map_sum]
     refine Finset.sum_congr rfl fun α hα => ?_
-    rw [Polynomial.coeff_C_mul, ← hG.degree_eq_sum_deg_support hα ▸
-      (natDegree_coeff_prod_pow α.support s α hs).2, map_mul, map_prod]
+    have h2 := (natDegree_coeff_prod_pow α.support s α hs).2
+    rw [← hG.degree_eq_sum_deg_support hα] at h2
+    rw [Polynomial.coeff_C_mul, h2, map_mul, map_prod]
     simp only [hc, map_pow]
-    rfl
 
 end ProdCoeff
+
+attribute [local instance] MvPolynomial.gradedAlgebra
 
 variable {σ : Type*} (P : Ideal (MvPolynomial σ k))
 
@@ -107,7 +109,7 @@ lemma homogeneousComponent_aeval {ι : Type*} {m : ℕ} (ℓ : Fin m → MvPolyn
     rw [one_mul] at this
     exact this
   rw [Finset.sum_congr rfl fun i _ => homogeneousComponent_of_mem (m := n) (hm i)]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   split_ifs with h
   · rfl
   · rw [homogeneousComponent_eq_zero _ _ (by simp at h; omega), map_zero]
@@ -226,7 +228,7 @@ lemma nn_step {m : ℕ} (ℓ : Fin (m + 1) → MvPolynomial σ k) (hℓ : ∀ j,
       refine (isIntegral_algebraMap (x := X i)).add ?_
       have : algebraMap k (MvPolynomial σ k ⧸ P) (a i) =
           algebraMap (MvPolynomial (Fin m) k) _ (C (a i)) := by
-        simp [f, nnMap, RingHom.algebraMap_toAlgebra, MvPolynomial.algebraMap_eq]
+        simp [f, nnMap, RingHom.algebraMap_toAlgebra]
       rw [this]
       exact isIntegral_algebraMap.mul hy
   set Cl := integralClosure (MvPolynomial (Fin m) k) (MvPolynomial σ k ⧸ P)
@@ -254,13 +256,13 @@ lemma nn_step {m : ℕ} (ℓ : Fin (m + 1) → MvPolynomial σ k) (hℓ : ∀ j,
 theorem exists_noether [Finite σ] (hP : P.IsHomogeneous (homogeneousSubmodule σ k))
     (hPt : P ≠ ⊤) :
     ∃ r : ℕ, ∃ ℓ : Fin r → MvPolynomial σ k, (∀ j, (ℓ j).IsHomogeneous 1) ∧
-      (∀ q, aeval ℓ q ∈ P → q = 0) ∧ (nnMap P ℓ).toRingHom.IsIntegral := by
+      (∀ q : MvPolynomial (Fin r) k, aeval ℓ q ∈ P → q = 0) ∧ (nnMap P ℓ).toRingHom.IsIntegral := by
   classical
   obtain ⟨n, ⟨e⟩⟩ := Finite.exists_equiv_fin σ
   suffices H : ∀ m (ℓ : Fin m → MvPolynomial σ k), (∀ j, (ℓ j).IsHomogeneous 1) →
       (nnMap P ℓ).toRingHom.IsIntegral →
       ∃ r : ℕ, ∃ ℓ : Fin r → MvPolynomial σ k, (∀ j, (ℓ j).IsHomogeneous 1) ∧
-        (∀ q, aeval ℓ q ∈ P → q = 0) ∧ (nnMap P ℓ).toRingHom.IsIntegral by
+        (∀ q : MvPolynomial (Fin r) k, aeval ℓ q ∈ P → q = 0) ∧ (nnMap P ℓ).toRingHom.IsIntegral by
     refine H n (fun j => X (e.symm j)) (fun j => isHomogeneous_X _ _) ?_
     intro x
     obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective x
@@ -269,8 +271,8 @@ theorem exists_noether [Finite σ] (hP : P.IsHomogeneous (homogeneousSubmodule �
         aeval_rename]
       congr 1
       conv_lhs => rw [← aeval_X_left_apply p]
-      congr 1
-      funext i
+      congr 2
+      ext i
       simp
     rw [this]
     exact RingHom.isIntegralElem_map _
@@ -290,7 +292,7 @@ theorem exists_noether [Finite σ] (hP : P.IsHomogeneous (homogeneousSubmodule �
     rwa [← map_mul, inv_mul_cancel₀ h0, map_one] at this
   | succ m ih =>
     intro ℓ hℓ hint
-    by_cases hind : ∀ q, aeval ℓ q ∈ P → q = 0
+    by_cases hind : ∀ q : MvPolynomial (Fin (m + 1)) k, aeval ℓ q ∈ P → q = 0
     · exact ⟨m + 1, ℓ, hℓ, hind, hint⟩
     simp only [not_forall] at hind
     obtain ⟨q, hqP, hq0⟩ := hind

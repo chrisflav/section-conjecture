@@ -184,7 +184,7 @@ theorem exists_lawField (E : ProjGroup σ) (hQ : E.IsDefinedOverQbar) :
       ∀ F : IntermediateField ℚ ℂ, K₀ ≤ F → ∀ x y : E.G, InField F (E.ι x) →
         InField F (E.ι y) → InField F (E.ι (x + y)) := by
   classical
-  obtain ⟨J, _, a, b, Fp, hF, hhom, hcov, hlaw⟩ := hQ.2
+  obtain ⟨J, _, a, b, Fp, hF, hhom, hcov, hlaw⟩ := hQ.2.2.1
   let S : Set ℂ := ⋃ p : J × σ, ((Fp p.1 p.2).coeffs : Set ℂ)
   have hSf : S.Finite := Set.finite_iUnion fun p => Finset.finite_toSet _
   have : Finite S := hSf.to_subtype
