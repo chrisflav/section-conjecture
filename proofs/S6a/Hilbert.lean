@@ -1,4 +1,5 @@
 import masser.Scaffold.S0.Embedded
+import proofs.S0.API
 import Mathlib.Order.LiminfLimsup
 import Mathlib.Topology.Algebra.Order.LiminfLimsup
 import Mathlib.Algebra.Polynomial.Eval.Defs
@@ -118,9 +119,6 @@ lemma isClosed_zeroLocus_singleton {p : MvPolynomial σ ℂ} {n : ℕ} (hp : p.I
   refine TopologicalSpace.isOpen_generateFrom_of_mem ⟨p, n, hp, ?_⟩
   ext x
   simp [zeroLocus]
-
-lemma rep_ne_zero (x : PS σ) : x.rep ≠ 0 :=
-  Projectivization.rep_nonzero (show Projectivization ℂ (σ → ℂ) from x)
 
 lemma exists_rep_ne_zero (x : PS σ) : ∃ i, x.rep i ≠ 0 := by
   by_contra h

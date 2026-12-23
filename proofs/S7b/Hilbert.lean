@@ -478,7 +478,8 @@ theorem card_le_hilbertFn (F : Finset (PS σ)) : F.card ≤ hilbertFn (F : Set (
     have hg' : ∑ i ∈ t, g i • (⟨Q i, (mem_homogeneousSubmodule _ _).mpr (hQhom i i.2)⟩ :
         homogeneousSubmodule σ ℂ F.card) ∈ vanishing (F : Set (PS σ)) F.card := by
       rw [← Submodule.ker_mkQ (vanishing (F : Set (PS σ)) F.card), LinearMap.mem_ker, map_sum]
-      simpa [v, map_smul] using hg
+      simp only [map_smul, Submodule.mkQ_apply]
+      exact hg
     have := mem_vanishing.mp hg' z (Finset.mem_coe.mpr z.2)
     simp only [Submodule.coe_sum, Submodule.coe_smul, map_sum, smul_eval] at this
     rw [Finset.sum_eq_single z (fun i _ hiz => by
