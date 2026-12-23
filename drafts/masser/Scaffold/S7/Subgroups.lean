@@ -31,7 +31,9 @@ theorem gaProdRep_ne_zero (z : ℂ) (x : E.G) : E.gaProdRep z x ≠ 0 := by
   intro h
   apply Projectivization.rep_nonzero (show Projectivization ℂ (σ → ℂ) from E.ι x)
   funext i
-  simpa [gaProdRep] using congrFun h (0, i)
+  have := congrFun h (0, i)
+  simp only [gaProdRep, ite_true, one_mul, Pi.zero_apply] at this
+  exact this
 
 /-- The Segre embedding of `ℂ × E.G`. -/
 noncomputable def gaProdι (p : ℂ × E.G) : PS (Fin 2 × σ) :=

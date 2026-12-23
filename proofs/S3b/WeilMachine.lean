@@ -186,15 +186,110 @@ theorem projectiveHeight_mul_le_of_isAlgebraic {E ι : Type} [Field E] [CharZero
   rw [this, ← mem_algebraicClosure_iff (F := ℚ) (E := E)]
   exact div_mem (mem_algebraicClosure_iff.mpr h1) (mem_algebraicClosure_iff.mpr (hx i))
 
-example {p : ℕ} [Fact p.Prime] {F : IntermediateField ℚ ℂ_[p]} {R : Type} [CommRing R]
-    [Algebra F R] (g : R →ₐ[F] ℂ_[p]) :
-    (⟨(specMap g).left⟩ : (spec F R).left.pt ℂ_[p]).toRingHom = g.toRingHom := by
-  sorry
+variable {p : ℕ} [Fact p.Prime] {F : IntermediateField ℚ ℂ_[p]}
 
-example {p : ℕ} [Fact p.Prime] {F : IntermediateField ℚ ℂ_[p]} {R : Type} [CommRing R]
+theorem toRingHom_specMap {R : Type} [CommRing R] [Algebra F R] (g : R →ₐ[F] ℂ_[p]) :
+    (⟨(specMap g).left⟩ : (spec F R).left.pt ℂ_[p]).toRingHom = g.toRingHom :=
+  Sp.toRingHom_pt g.toRingHom
+
+theorem exists_projectiveHeight_le [FiniteDimensional ℚ F] {R : Type} [CommRing R]
     [Algebra F R] {σ : Type} [Finite σ] {L : (spec F R).left.Line}
-    {t : σ → (spec F R).left.Raw}
-    (ht : L.Generates t) (y : Sp R) : ∃ f, IsUnit (Sp.raw f y) ∧ GoodDenom (R := R) t f :=
-  exists_goodDenom ht y
+    {t : σ → (spec F R).left.Raw} (ht : L.Generates t) (r : Finset R)
+    (hr : Algebra.adjoin F (r : Set R) = ⊤) :
+    ∃ B : ℝ, ∀ g : R →ₐ[F] ℂ_[p], (∀ x, IsAlgebraic ℚ (g x)) →
+      Arith.projectiveHeight
+          (fun i => (⟨(specMap g).left⟩ : (spec F R).left.pt ℂ_[p]).eval (t i)) ≤
+        B * (1 + Arith.affineHeight fun x : r => g x) := by
+  classical
+  have := Fintype.ofFinite σ
+  obtain ⟨S, hS, h1⟩ := exists_finset_goodDenom (R := R) ht
+  choose i n a ha using hS
+  have hpoly : ∀ b : R, ∃ P : MvPolynomial r F, MvPolynomial.aeval (fun x : r => (x : R)) P = b := by
+    intro b
+    have hb : b ∈ Algebra.adjoin F (Set.range (fun x : r => (x : R))) := by
+      rw [Subtype.range_coe_subtype, Finset.setOfPred_mem, hr]
+      trivial
+    rw [Algebra.adjoin_range_eq_range_aeval] at hb
+    exact hb
+  choose P hP using hpoly
+  let K := algebraicClosure ℚ ℂ_[p]
+  have hFK : F ≤ K.restrictScalars ℚ := fun c hc =>
+    mem_algebraicClosure_iff.mpr
+      ((Algebra.IsAlgebraic.isAlgebraic (⟨c, hc⟩ : F)).algHom F.val)
+  let ι : F →+* K := (IntermediateField.inclusion hFK).toRingHom
+  let Q : S → σ → MvPolynomial r K := fun f j => (P (a f.1 f.2 j)).map ι
+  choose B hB0 hB using fun f : S => exists_projectiveHeight_eval_le (Q f)
+  refine ⟨∑ f, B f, fun g hg => ?_⟩
+  set x : (spec F R).left.pt ℂ_[p] := ⟨(specMap g).left⟩
+  have hx : x.toRingHom = g.toRingHom := toRingHom_specMap g
+  obtain ⟨f, hfS, hf⟩ := exists_ne_zero_of_one_mem h1 g.toRingHom
+  obtain ⟨hti, hrel⟩ := eval_of_goodDenom (ha f hfS) x (by rw [hx]; exact hf)
+  rw [hx] at hrel
+  let y : r → K := fun c => ⟨g c, mem_algebraicClosure_iff.mpr (hg c)⟩
+  have hG : ∀ j, g (a f hfS j) = K.val (MvPolynomial.eval y (Q ⟨f, hfS⟩ j)) := by
+    intro j
+    rw [← hP (a f hfS j), ← AlgHom.comp_apply, MvPolynomial.comp_aeval,
+      MvPolynomial.aeval_def, MvPolynomial.eval_map]
+    change _ = (K.val : K →+* ℂ_[p]) _
+    rw [MvPolynomial.eval₂_comp_left]
+    rfl
+  have hT : (fun j => x.eval (t j)) = fun j =>
+      (x.eval (t (i f hfS)) / g f ^ n f hfS) * K.val (MvPolynomial.eval y (Q ⟨f, hfS⟩ j)) := by
+    funext j
+    have := hrel j
+    simp only [AlgHom.toRingHom_eq_coe, RingHom.coe_coe] at this
+    rw [← hG, div_mul_eq_mul_div, eq_div_iff (pow_ne_zero _ (show g f ≠ 0 from hf)),
+      mul_comm _ (g f ^ _), this,
+      mul_comm]
+  rw [hT]
+  calc _ ≤ Arith.projectiveHeight
+        (fun j => K.val (MvPolynomial.eval y (Q ⟨f, hfS⟩ j))) :=
+        projectiveHeight_mul_le_of_isAlgebraic _ _ fun j =>
+          mem_algebraicClosure_iff.mp (MvPolynomial.eval y (Q ⟨f, hfS⟩ j)).2
+    _ = Arith.projectiveHeight (fun j => MvPolynomial.eval y (Q ⟨f, hfS⟩ j)) :=
+        Arith.projectiveHeight_map _ _
+    _ ≤ B ⟨f, hfS⟩ * (1 + Arith.affineHeight y) := hB _ y
+    _ = B ⟨f, hfS⟩ * (1 + Arith.affineHeight fun c : r => g c) := by
+        rw [← Arith.affineHeight_map K.val y]
+        rfl
+    _ ≤ (∑ f, B f) * (1 + Arith.affineHeight fun c : r => g c) := by
+        gcongr
+        · have := Arith.affineHeight_nonneg fun c : r => g c
+          linarith
+        · exact Finset.single_le_sum (fun f _ => hB0 f) (Finset.mem_univ _)
+
+local notation "F̄" => algebraicClosure F ℂ_[p]
+
+/-- The scaffold statement `weilHeight_mul` (no hypothesis on `s` and `t`) is false:
+for `s = 0` the left side is `0`, while the height of `(1 : 2)` is `log 2`. -/
+theorem not_forall_weilHeight_mul [FiniteDimensional ℚ F] (A : AbVar F) :
+    ¬ ∀ (σ τ : Type) [Finite σ] [Finite τ] (s : σ → A.sch.left.Raw)
+      (t : τ → A.sch.left.Raw) (y : A.Point F̄),
+      AV.weilHeight (fun i : σ × τ => s i.1 * t i.2) (A.map F̄.val y) =
+        AV.weilHeight s (A.map F̄.val y) + AV.weilHeight t (A.map F̄.val y) := by
+  intro h
+  have := h Unit (Fin 2) (fun _ => 0) ![1, 2] 0
+  simp only [AV.weilHeight, map_zero, zero_mul] at this
+  have h0 : (fun _ : Unit × Fin 2 => (0 : ℂ_[p])) = fun _ => algebraMap ℚ ℂ_[p] 0 := by
+    simp
+  have h0' : (fun _ : Unit => (0 : ℂ_[p])) = fun _ => algebraMap ℚ ℂ_[p] 0 := by
+    simp
+  have h12 : ∀ z : A.Point ℂ_[p], (fun k : Fin 2 => (AV.schemePt z).eval (![1, 2] k)) =
+      fun k => algebraMap ℚ ℂ_[p] (![1, 2] k) := by
+    intro z
+    funext k
+    fin_cases k
+    · simp
+    · simpa using map_ofNat (AV.schemePt z).eval 2
+  rw [h0, h0', h12 _, Arith.projectiveHeight_map, Arith.projectiveHeight_map,
+    Arith.projectiveHeight_map, Arith.projectiveHeight_const, Arith.projectiveHeight_const,
+    zero_add] at this
+  have hle : Arith.height (2 : ℚ) ≤ Arith.projectiveHeight (![1, 2] : Fin 2 → ℚ) := by
+    rw [← Arith.affineHeight_of_one ⟨0, rfl⟩]
+    exact Arith.height_le_affineHeight (Set.finite_range _) 1
+  rw [Arith.height_eq, Rat.logHeight₁_eq_log_max, Module.finrank_self, ← this] at hle
+  norm_num at hle
+  have : (0 : ℝ) < Real.log 2 := Real.log_pos one_lt_two
+  linarith
 
 end Masser
