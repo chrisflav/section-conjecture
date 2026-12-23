@@ -30,7 +30,6 @@ noncomputable abbrev bcHom (φ : B.sch ⟶ A.sch) : bc B ⟶ bc A :=
 
 theorem bcHom_left_π (φ : B.sch ⟶ A.sch) : (bcHom φ).left ≫ π A = π B ≫ φ.left := by
   change ((Over.pullback (bcMap k)).map φ).left ≫ pullback.fst A.sch.hom (bcMap k) = _
-  rw [Over.pullback_map_left]
   exact pullback.lift_fst _ _ _
 
 /-- The Picard value of the bridged pullback of `L` along a base-changed endomorphism. -/

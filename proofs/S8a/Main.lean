@@ -378,12 +378,12 @@ theorem masser_core_of_pos (E : ProjGroup σ) (hE : E.IsSimple) (hQ : E.IsDefine
 /-- **Masser's theorem for a simple abelian variety** (Masser 1984, §4): the statement of
 `Masser.masser_core`. -/
 theorem masser_core (E : ProjGroup σ) (hE : E.IsSimple) (hQ : E.IsDefinedOverQbar)
-    (c₀ : ℝ) :
+    (hM : E.HasModel) (c₀ : ℝ) :
     ∃ C : ℝ, 0 < C ∧ ∃ κ μ : ℕ, ∀ D : ℕ, 1 ≤ D → ∀ P : E.G, PS.IsAlgPt (E.ι P) →
       PS.degree (E.ι P) ≤ D →
       (∀ m : ℕ, (m : ℝ) ≤ C * (D : ℝ) ^ κ → PS.height (E.ι (m • P)) ≤ c₀) →
       ∃ T : ℕ, 1 ≤ T ∧ (T : ℝ) ≤ C * (D : ℝ) ^ μ ∧ T • P = 0 := by
-  obtain ⟨U⟩ := exists_uniformization E hE.1
+  obtain ⟨U⟩ := exists_uniformization E hM
   rcases Nat.eq_zero_or_pos U.g with hg | hg
   · refine ⟨1, one_pos, 0, 0, fun D _ P _ _ _ => ⟨1, le_rfl, by simp, ?_⟩⟩
     obtain ⟨u, rfl⟩ := U.surjective P

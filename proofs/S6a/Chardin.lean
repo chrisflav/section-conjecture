@@ -139,11 +139,9 @@ theorem finrank_le_of_scale (θ : A ≃+* A)
     { toFun := fun a => (repA hu a).eval₂ φ.toRingHom (ρ i)
       map_add' := fun a b => by rw [repA_add, Polynomial.eval₂_add]
       map_smul' := fun c a => by
-        rw [repA_smul, Polynomial.eval₂_mul, Polynomial.eval₂_C, RingHom.id_apply,
-          Algebra.smul_def]
-        congr 1
-        change φ (C c) = _
-        rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes] }
+        rw [repA_smul, Polynomial.eval₂_mul, Polynomial.eval₂_C, RingHom.id_apply]
+        change φ (C c) * _ = _
+        rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes, ← Algebra.smul_def] }
   let Λ : W →ₗ[k] (Fin e → expSet r ν → k) :=
     LinearMap.pi fun i => truncCoeff ν hνM ∘ₗ lam i ∘ₗ W.subtype
   have hinj : Function.Injective Λ := by
@@ -154,8 +152,9 @@ theorem finrank_le_of_scale (θ : A ≃+* A)
         (augIdeal k r ^ (ν + 1)).map (Ideal.Quotient.mk (augIdeal k r ^ M)) := fun i _ =>
       mem_map_of_truncCoeff ν hνM (congrFun ha i)
     have hprod : ∏ i, lam i a = 0 :=
-      prod_eq_zero_of_mem univ (ν + 1) (by rw [card_univ, Fintype.card_fin]; nlinarith) _ hmem
-    obtain ⟨n, hn⟩ := exists_norm_eq (r := r) a
+      prod_eq_zero_of_mem univ (ν + 1) (by
+        rw [card_univ, Fintype.card_fin]; show e * ν + 1 ≤ (ν + 1) * e; nlinarith) _ hmem
+    obtain ⟨n, hn⟩ := exists_norm_eq (k := k) (r := r) a
     -- `det M_g = d^e n`
     have hdet : (mulMatrix F (repA hu a) e).det = d ^ e * n := by
       apply IsFractionRing.injective 𝔅 𝕂

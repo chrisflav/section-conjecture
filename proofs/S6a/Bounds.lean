@@ -91,7 +91,7 @@ theorem prime_bounds [IsAlgClosed k] [CharZero k]
       algebraMap _ A b ∈ Aν P m := fun m b hb => nnMap_mem_Aν P hℓ hb
   have hmul : ∀ (m n : ℕ) (a b : A), a ∈ Aν P m → b ∈ Aν P n → a * b ∈ Aν P (m + n) :=
     fun m n a b ha hb => mul_mem_Aν P ha hb
-  obtain ⟨u, hu1, hu⟩ := exists_primitive (Aν P 1) (adjoin_Aν_one P)
+  obtain ⟨u, hu1, hu⟩ := exists_primitive (r := r) (Aν P 1) (adjoin_Aν_one P)
   refine ⟨r, Module.finrank (FractionRing (MvPolynomial (Fin (r + 1)) k)) (FractionRing A),
     Module.finrank_pos, fun ν => ?_, fun ν => ?_, fun ν hν => ?_⟩
   · rw [← finrank_Aν]
