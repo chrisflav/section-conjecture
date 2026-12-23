@@ -105,7 +105,7 @@ def supAbv (v : Emb K) (R : K[X]) : ℝ := ⨆ i : Fin (R.natDegree + 1), v.abv 
 
 lemma iSup_fin_eq {d : ℕ} (f : ℕ → ℝ) (hf0 : ∀ i, 0 ≤ f i) (hfz : ∀ i, d < i → f i = 0)
     {s : ℝ} (hs : ∀ i, f i ≤ s) (hs' : ∃ i, s = f i) : ⨆ i : Fin (d + 1), f i = s := by
-  apply le_antisymm (ciSup_le fun i => hs i)
+  refine le_antisymm (ciSup_le (f := fun i : Fin (d + 1) => f i) fun i => hs i) ?_
   obtain ⟨i, rfl⟩ := hs'
   by_cases hi : i ≤ d
   · exact le_ciSup (f := fun j : Fin (d + 1) => f j) (Set.finite_range _).bddAbove
@@ -126,7 +126,6 @@ lemma supAbv_eq_supNorm (σ : K →+* ℂ) (R : K[X]) :
   have : supAbv (⟨none, σ⟩ : Emb K) R =
       ⨆ i : Fin (R.natDegree + 1), ‖(R.map σ).coeff i‖ := by
     simp only [supAbv, coeff_map, ← Emb.norm_hom]
-    rfl
   rw [this]
   refine iSup_fin_eq (fun i => ‖(R.map σ).coeff i‖) (fun i => norm_nonneg _)
     (fun i hi => by simp [coeff_map, coeff_eq_zero_of_natDegree_lt hi])
@@ -143,7 +142,7 @@ lemma two_pow_mul_sqrt_le (N : ℕ) :
     (2 : ℝ) ^ N * √((N : ℝ) + 1) ≤ exp (2 * ((N : ℝ) + 1)) := by
   have h2 : (2 : ℝ) ^ N ≤ exp N := by
     rw [← exp_one_pow]
-    exact pow_le_pow_left₀ (by norm_num) (by linarith [exp_one_gt_d9]) N
+    exact pow_le_pow_left₀ (by norm_num) (by linarith [add_one_le_exp (1 : ℝ)]) N
   have hs : √((N : ℝ) + 1) ≤ exp N := by
     rw [Real.sqrt_le_iff]
     refine ⟨(exp_pos _).le, ?_⟩
@@ -161,11 +160,12 @@ lemma supNorm_mul_le {p q : ℂ[X]} (hp : p ≠ 0) (hq : q ≠ 0) :
   have hb (r : ℂ[X]) : r.supNorm ≤ 2 ^ r.natDegree * r.mahlerMeasure :=
     (supNorm_le_choose_natDegree_div_two_mul_mahlerMeasure r).trans
       (mul_le_mul_of_nonneg_right (by exact_mod_cast Nat.choose_le_two_pow _ _)
-        (mahlerMeasure_nonneg))
+        (mahlerMeasure_nonneg r))
   have hdeg : (p * q).natDegree = p.natDegree + q.natDegree := natDegree_mul hp hq
   calc p.supNorm * q.supNorm
       ≤ (2 ^ p.natDegree * p.mahlerMeasure) * (2 ^ q.natDegree * q.mahlerMeasure) :=
-        mul_le_mul (hb p) (hb q) (supNorm_nonneg _) (by positivity)
+        mul_le_mul (hb p) (hb q) (supNorm_nonneg _)
+          (mul_nonneg (by positivity) (mahlerMeasure_nonneg p))
     _ = 2 ^ (p * q).natDegree * (p * q).mahlerMeasure := by
         rw [mahlerMeasure_mul, hdeg, pow_add]; ring
     _ ≤ 2 ^ (p * q).natDegree * (√(((p * q).natDegree : ℝ) + 1) * (p * q).supNorm) :=
@@ -180,13 +180,13 @@ lemma supAbv_mul_le (v : Emb K) {P Q : K[X]} (hP : P ≠ 0) (hQ : Q ≠ 0) :
     supAbv v P * supAbv v Q ≤
       exp (v.arch (2 * (((P * Q).natDegree : ℝ) + 1))) * supAbv v (P * Q) := by
   rcases v with ⟨_ | p, σ⟩
-  · simp only [Emb.arch, if_pos rfl]
-    rw [supAbv_eq_supNorm, supAbv_eq_supNorm, supAbv_eq_supNorm, Polynomial.map_mul]
+  · simp only [Emb.arch, ↓reduceIte]
+    rw [supAbv_eq_supNorm, supAbv_eq_supNorm, supAbv_eq_supNorm]
     have h := supNorm_mul_le ((Polynomial.map_ne_zero_iff σ.injective).mpr hP)
       ((Polynomial.map_ne_zero_iff σ.injective).mpr hQ)
     rwa [← Polynomial.map_mul, natDegree_map_eq_of_injective σ.injective] at h
   · have hna := Emb.isNonarchimedean (⟨some p, σ⟩ : Emb K) (Option.some_ne_none p)
-    simp only [Emb.arch, if_neg (Option.some_ne_none p), exp_zero, one_mul]
+    simp only [Emb.arch, reduceCtorEq, ↓reduceIte, exp_zero, one_mul]
     rw [supAbv_eq_gaussNorm, supAbv_eq_gaussNorm, supAbv_eq_gaussNorm,
       gaussNorm_mul hna zero_lt_one]
 

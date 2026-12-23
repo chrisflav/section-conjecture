@@ -183,53 +183,71 @@ lemma coeff_stdComb (g : stdMon m I ν → k) (β : stdMon m I ν) :
     exact fun h => hγ (Subtype.ext h)
   · simp
 
+lemma stdComb_eq_zero_of_mem (g : stdMon m I ν → k)
+    (hg : (stdComb m I ν g : MvPolynomial σ k) ∈ I) : g = 0 := by
+  classical
+  obtain ⟨q, hq⟩ : ∃ q, q = (stdComb m I ν g : MvPolynomial σ k) := ⟨_, rfl⟩
+  rw [← hq] at hg
+  have hq0 : q = 0 := by
+    by_contra hq0
+    have hd : q.coeff (m.degree q) ≠ 0 := m.coeff_degree_ne_zero_iff.mpr hq0
+    have hhom : q.IsHomogeneous ν := hq ▸ (stdComb m I ν g).2
+    have hdeg : (m.degree q).degree = ν := isHomogeneous_degree_degree hhom hq0
+    have hmem : m.degree q ∈ stdMon m I ν := by
+      obtain ⟨d, hdd⟩ : ∃ d, d = m.degree q := ⟨_, rfl⟩
+      rw [← hdd] at hd ⊢
+      by_contra hn
+      apply hd
+      rw [hq, stdComb_coe, coeff_sum]
+      refine Finset.sum_eq_zero fun β _ => ?_
+      rw [coeff_monomial, if_neg]
+      intro h
+      apply hn
+      rw [← h]
+      exact β.2
+    exact ((mem_stdMon m I ν).mp hmem).2 ⟨q, hg, hq0, by rw [hdeg]; exact hhom, rfl⟩
+  funext β
+  rw [← coeff_stdComb m I ν g β, ← hq, hq0]
+  simp
+
+lemma exists_stdComb (x : homogeneousSubmodule σ k ν) :
+    ∃ g, (x : MvPolynomial σ k) - stdComb m I ν g ∈ I := by
+  obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp (mem_span_sup m I ν x.2)
+  have ha' : a ∈ Submodule.span k (Set.range
+      (fun β : stdMon m I ν => monomial (β : σ →₀ ℕ) (1 : k))) := by
+    convert ha using 2
+    ext p
+    simp only [Set.mem_range, Set.mem_image, Set.mem_setOf_eq, Subtype.exists]
+    constructor
+    · rintro ⟨β, hβ, rfl⟩; exact ⟨β, (mem_stdMon m I ν).mp hβ, rfl⟩
+    · rintro ⟨β, hβ, rfl⟩; exact ⟨β, (mem_stdMon m I ν).mpr hβ, rfl⟩
+  obtain ⟨g, hg⟩ := (Submodule.mem_span_range_iff_exists_fun k).mp ha'
+  refine ⟨g, ?_⟩
+  have : (stdComb m I ν g : MvPolynomial σ k) = a := by
+    rw [← hg]
+    simp only [stdComb, LinearMap.codRestrict_apply, Fintype.linearCombination_apply]
+  rw [this, ← hab, add_sub_cancel_left]
+  exact hb
+
+lemma stdComb_bijective : Function.Bijective ((homogPart I ν).mkQ ∘ₗ stdComb m I ν) := by
+  constructor
+  · rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+    intro g hg
+    rw [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
+      mem_homogPart] at hg
+    exact stdComb_eq_zero_of_mem m I ν g hg
+  · intro x
+    induction x using Submodule.Quotient.induction_on with
+    | _ x =>
+    obtain ⟨g, hg⟩ := exists_stdComb m I ν x
+    refine ⟨g, ?_⟩
+    rw [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.eq, mem_homogPart,
+      Submodule.coe_sub, ← neg_sub]
+    exact I.neg_mem hg
+
 /-- Macaulay: the standard monomials of degree `ν` give a basis of the quotient. -/
 def stdEquiv : (stdMon m I ν → k) ≃ₗ[k] homogeneousSubmodule σ k ν ⧸ homogPart I ν :=
-  LinearEquiv.ofBijective ((homogPart I ν).mkQ ∘ₗ stdComb m I ν) <| by
-    classical
-    constructor
-    · rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-      intro g hg
-      simp only [LinearMap.comp_apply, Submodule.mkQ_apply,
-        Submodule.Quotient.mk_eq_zero, mem_homogPart] at hg
-      set q := (stdComb m I ν g : MvPolynomial σ k)
-      have hq0 : q = 0 := by
-        by_contra hq0
-        have hd : m.degree q ∈ q.support := m.degree_mem_support hq0
-        have hdeg : (m.degree q).degree = ν :=
-          isHomogeneous_degree_degree (stdComb m I ν g).2 hq0
-        have hmem : m.degree q ∈ stdMon m I ν := by
-          by_contra hn
-          apply mem_support_iff.mp hd
-          simp only [q, stdComb_coe, coeff_sum, coeff_monomial]
-          refine Finset.sum_eq_zero fun β _ =>
-            if_neg fun h : (β : σ →₀ ℕ) = m.degree q => hn (h ▸ β.2)
-        exact ((mem_stdMon m I ν).mp hmem).2
-          ⟨q, hg, hq0, by rw [hdeg]; exact (stdComb m I ν g).2, rfl⟩
-      funext β
-      rw [← coeff_stdComb m I ν g β]
-      change q.coeff β = 0
-      rw [hq0]; simp
-    · intro x
-      induction x using Submodule.Quotient.induction_on with
-      | _ x =>
-      obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.mp (mem_span_sup m I ν x.2)
-      have ha' : a ∈ Submodule.span k (Set.range
-          (fun β : stdMon m I ν => monomial (β : σ →₀ ℕ) (1 : k))) := by
-        convert ha using 2
-        ext p
-        simp only [Set.mem_range, Set.mem_image, Set.mem_setOf_eq, Subtype.exists]
-        constructor
-        · rintro ⟨β, hβ, rfl⟩; exact ⟨β, (mem_stdMon m I ν).mp hβ, rfl⟩
-        · rintro ⟨β, hβ, rfl⟩; exact ⟨β, (mem_stdMon m I ν).mpr hβ, rfl⟩
-      obtain ⟨g, hg⟩ := (Submodule.mem_span_range_iff_exists_fun k).mp ha'
-      refine ⟨g, ?_⟩
-      simp only [LinearMap.comp_apply, Submodule.mkQ_apply]
-      rw [Submodule.Quotient.eq, mem_homogPart]
-      have : (stdComb m I ν g : MvPolynomial σ k) = a := by
-        rw [← hg]; simp [stdComb, Fintype.linearCombination_apply]
-      rw [Submodule.coe_sub, this, ← hab]
-      simpa using I.neg_mem hb
+  LinearEquiv.ofBijective _ (stdComb_bijective m I ν)
 
 /-- Macaulay's theorem: `hf I ν` counts the standard monomials of degree `ν`. -/
 theorem hf_eq_card : hf I ν = #(stdMon m I ν) := by

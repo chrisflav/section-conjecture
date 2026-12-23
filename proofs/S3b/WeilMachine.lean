@@ -1,5 +1,6 @@
 import nt.NeronTate
 import Mathlib.NumberTheory.Padics.Complex
+import OAI.NumberTheory.Transcendence.Arith.AlgHeight.Operations
 
 open CategoryTheory Limits AlgebraicGeometry SAV OAI.NumberTheory.Transcendence SectionConjecture
 
@@ -65,7 +66,7 @@ theorem exists_goodDenom [Finite σ] {L : (Sp R).Line} {t : σ → (Sp R).Raw}
 theorem not_mem_of_isUnit_raw {f : R} {y : Sp R} (hf : IsUnit (Sp.raw f y)) :
     f ∉ y.asIdeal := by
   have h : y ∈ (Sp R).basicOpen (Sp.global f) :=
-    ((Sp R).mem_basicOpen_top _ y).mpr (by rw [← Sp.raw_eq_germ]; exact hf)
+    ((Sp R).mem_basicOpen_top _ y).mpr (by rw [Sp.raw_eq_germ] at hf; exact hf)
   rw [show Sp.global f = (Scheme.ΓSpecIso (CommRingCat.of R)).inv f from rfl,
     basicOpen_eq_of_affine] at h
   exact (PrimeSpectrum.mem_basicOpen _ _).mp h
@@ -104,10 +105,10 @@ theorem eval_of_goodDenom {A : Type} [Field A] {t : σ → (Sp R).Raw} {f : R} {
 theorem exists_ne_zero_of_one_mem {A : Type} [Field A] {S : Finset R}
     (h1 : (1 : R) ∈ Ideal.span (S : Set R)) (g : R →+* A) : ∃ f ∈ S, g f ≠ 0 := by
   by_contra h
-  push_neg at h
+  push Not at h
   have : Ideal.span (S : Set R) ≤ RingHom.ker g :=
     Ideal.span_le.mpr fun f hf => RingHom.mem_ker.mpr (h f hf)
-  exact one_ne_zero (RingHom.mem_ker.mp (this h1) : g 1 = 0).symm.symm
+  exact one_ne_zero ((map_one g).symm.trans (RingHom.mem_ker.mp (this h1)))
 
 end Local
 
@@ -173,7 +174,7 @@ theorem projectiveHeight_mul_le_of_isAlgebraic {E ι : Type} [Field E] [CharZero
       simp [h0 i]
     rw [this, Arith.projectiveHeight_map, Arith.projectiveHeight_const]
     exact Arith.projectiveHeight_nonneg _
-  push_neg at h0
+  push Not at h0
   obtain ⟨i, hi⟩ := h0
   rw [Arith.projectiveHeight_junk]
   · exact Arith.projectiveHeight_nonneg _
