@@ -17,6 +17,8 @@ import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
 open CategoryTheory Limits AlgebraicGeometry SAV OAI.NumberTheory.Transcendence SectionConjecture
 open scoped MonObj MonoidalCategory
 
+noncomputable section
+
 namespace Masser
 
 section Pull
@@ -42,6 +44,10 @@ variable {k : Type} [Field k] (A : AbVar k)
 
 instance universallyOpen : UniversallyOpen A.sch.hom := inferInstance
 
+theorem isIntegral_of_iso {X Y : Scheme} [IsIntegral X] (e : X ≅ Y) : IsIntegral Y := by
+  have : Nonempty Y := ⟨e.hom (Nonempty.some inferInstance)⟩
+  exact isIntegral_of_isOpenImmersion e.inv
+
 theorem geometricallyIntegral_prod : GeometricallyIntegral (A.sch ⊗ A.sch).hom := by
   change GeometricallyIntegral (pullback.fst A.sch.hom A.sch.hom ≫ A.sch.hom)
   set f := A.sch.hom
@@ -50,8 +56,8 @@ theorem geometricallyIntegral_prod : GeometricallyIntegral (A.sch ⊗ A.sch).hom
     GeometricallyIntegral.geometrically_isIntegral (f := f) y (pullback.fst _ _)
       (pullback.snd _ _) (.of_hasPullback _ _)
   have : IsIntegral (pullback (pullback.fst f f) (pullback.fst f y)) := inferInstance
-  have := IsIntegral.of_iso (pullbackRightPullbackFstIso f y (pullback.fst f f)).hom
-  exact IsIntegral.of_iso h.isoPullback.inv
+  have := isIntegral_of_iso (pullbackRightPullbackFstIso f y (pullback.fst f f))
+  exact isIntegral_of_iso h.isoPullback.symm
 
 /-- The abelian variety `A ×_k A`. -/
 noncomputable abbrev prod : AbVar k where

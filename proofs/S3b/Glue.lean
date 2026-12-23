@@ -50,9 +50,7 @@ variable {p : ℕ} [Fact p.Prime] {F : IntermediateField ℚ ℂ_[p]}
 
 local notation "F̄" => algebraicClosure F ℂ_[p]
 
-variable [FiniteDimensional ℚ F] (A : AbVar F)
-
-instance : Algebra.IsAlgebraic ℚ F̄ := Algebra.IsAlgebraic.trans ℚ F F̄
+variable (A : AbVar F)
 
 theorem eval_schemePt_map (y : A.Point F̄) (r : A.sch.left.Raw) :
     (AV.schemePt (A.map F̄.val y)).eval r = F̄.val ((AV.schemePt y).eval r) := by
@@ -80,13 +78,21 @@ theorem eval_ne_zero {σ : Type} {L : A.sch.left.Line} {s : σ → A.sch.left.Ra
   rw [Scheme.pt.eval_def]
   exact (hi.map (AV.schemePt y).evalOs).ne_zero
 
+variable [FiniteDimensional ℚ F]
+
+instance : Algebra.IsAlgebraic ℚ F̄ := Algebra.IsAlgebraic.trans ℚ F F̄
+
 theorem weilHeight_mul {σ τ : Type} [Finite σ] [Finite τ]
     {L M : A.sch.left.Line} {s : σ → A.sch.left.Raw} {t : τ → A.sch.left.Raw}
     (hs : L.Generates s) (ht : M.Generates t) (y : A.Point F̄) :
     AV.weilHeight (fun i : σ × τ => s i.1 * t i.2) (A.map F̄.val y) =
       AV.weilHeight s (A.map F̄.val y) + AV.weilHeight t (A.map F̄.val y) := by
-  simp only [weilHeight_map, map_mul]
-  exact projectiveHeight_mul_tuple (eval_ne_zero A hs y) (eval_ne_zero A ht y)
+  rw [weilHeight_map, weilHeight_map, weilHeight_map]
+  have key := projectiveHeight_mul_tuple (K := F̄) (eval_ne_zero A hs y) (eval_ne_zero A ht y)
+  rw [← key]
+  congr 1
+  funext a
+  exact map_mul _ _ _
 
 /-- The core inequality: against a family giving a closed embedding, the Weil height of
 any family generating an isomorphic bundle is bounded above up to `O(1)`. -/

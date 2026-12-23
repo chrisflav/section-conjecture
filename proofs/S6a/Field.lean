@@ -285,7 +285,7 @@ lemma exists_bezout : ∃ s : 𝔅, s ≠ 0 ∧ ∃ U V : 𝔅[X],
       (a * (primPoly hu).map (algebraMap 𝔅 𝕂) +
         b * (Polynomial.derivative (primPoly hu)).map (algebraMap 𝔅 𝕂)) =
       Polynomial.C (algebraMap 𝔅 𝕂 (c₁ * c₂)) := by
-    rw [hab, mul_one]
+    rw [hab, mul_one, map_mul (algebraMap 𝔅 𝕂)]
   rw [← this, Polynomial.C_mul]
   ring
 

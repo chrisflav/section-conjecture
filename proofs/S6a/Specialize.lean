@@ -55,17 +55,19 @@ lemma totalDegree_chartMap_le (p : MvPolynomial (Fin (r + 1)) k) :
     refine (totalDegree_add _ _).trans (max_le (by simp [totalDegree_C]) ?_)
     by_cases h : (1 : k) = 0
     · simp [totalDegree_X]
-    · haveI : Nontrivial k := inferInstance
-      rw [totalDegree_X]
+    · rw [totalDegree_X]
 
 lemma eval_chartMap (t : Fin r → k) (p : MvPolynomial (Fin (r + 1)) k) :
     eval t (chartMap y p) = eval (Fin.cons (y 0) fun j => y j.succ + t j) p := by
-  rw [← coe_aeval_eq_eval, ← coe_aeval_eq_eval, chartMap, ← AlgHom.comp_apply, comp_aeval]
-  congr 2
-  funext i
-  induction i using Fin.cases with
-  | zero => simp
-  | succ j => simp
+  induction p using MvPolynomial.induction_on with
+  | C a => simp [chartMap]
+  | add p q hp hq => rw [map_add, map_add, hp, hq, map_add]
+  | mul_X p i hp =>
+    rw [map_mul, map_mul, hp, map_mul, eval_X]
+    congr 1
+    induction i using Fin.cases with
+    | zero => simp [chartMap]
+    | succ j => simp [chartMap]
 
 /-- A form vanishing on the affine chart through `y` (with `y₀ ≠ 0`) is zero. -/
 lemma eq_zero_of_chartMap [Infinite k] (hy : y 0 ≠ 0) {n : MvPolynomial (Fin (r + 1)) k}
@@ -106,11 +108,7 @@ lemma truncEps_specMap (hM : M ≠ 0) (b : MvPolynomial (Fin (r + 1)) k) :
   | zero =>
     simp [specMap, chartMap, truncEps_mk]
   | succ j =>
-    simp only [specMap, chartMap, AlgHom.coe_comp, Function.comp_apply, aeval_X, Fin.cons_succ,
-      Ideal.Quotient.mkₐ_eq_mk, truncEps_mk, coeff_add, coeff_C, if_true, coeff_X',
-      Finsupp.single_ne_zero, ne_eq, one_ne_zero, not_false_eq_true, if_neg]
-    rw [if_neg (Finsupp.single_ne_zero.mpr one_ne_zero).symm]
-    simp
+    simp [specMap, chartMap, truncEps_mk, coeff_zero_X]
 
 lemma eq_zero_of_specMap [Infinite k] (hy : y 0 ≠ 0) {n : MvPolynomial (Fin (r + 1)) k}
     {D : ℕ} (hn : n.IsHomogeneous D) (hD : D < M) (h : specMap y M n = 0) : n = 0 := by

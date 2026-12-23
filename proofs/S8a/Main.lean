@@ -199,7 +199,7 @@ theorem masser_core_of_pos (E : ProjGroup σ) (hE : E.IsSimple) (hQ : E.IsDefine
   have hhw : ∀ s, 1 ≤ s → s ≤ k.Sn D → projectiveHeight (w s) ≤ c₀ := by
     intro s hs hsS
     have hm : ((s * b : ℕ) : ℝ) ≤ k.Cbig * (D : ℝ) ^ k.κ := by
-      refine le_trans ?_ (Num.Consts.mult_le hk D)
+      refine le_trans ?_ (Num.Consts.mult_le (k := k) D)
       push_cast
       exact mul_le_mul (by exact_mod_cast hsS) hbB (Nat.cast_nonneg _) (by positivity)
     have := hheight (s * b) hm
@@ -352,7 +352,7 @@ theorem masser_core_of_pos (E : ProjGroup σ) (hE : E.IsSimple) (hQ : E.IsDefine
     (zPoly x) (zPoly_ne_zero hx0) (totalDegree_zPoly_le x) (by
       intro s hs
       have hsS : s ≤ k.Sn D :=
-        Num.Consts.zeros_le (k := k) (Nat.le_ceil C₇) hC₇.le hD1 hs
+        Num.Consts.zeros_le (k := k) (Nat.le_ceil C₇) hD1 hs
       simp only [Fin.cons_zero, Fin.cons_succ]
       rcases Nat.eq_zero_or_pos s with rfl | hs1
       · refine ⟨by rwa [zero_smul], ?_⟩
@@ -368,7 +368,7 @@ theorem masser_core_of_pos (E : ProjGroup σ) (hE : E.IsSimple) (hQ : E.IsDefine
           | some i => exact lin_div_lin _ _ _
         rw [hy, hQs s hs1 hsS, mul_zero])
   refine ⟨s₀ * b, Nat.mul_pos hs₀1 hb1,
-    Num.Consts.order_le hk (Nat.le_ceil C₇) hC₇.le hD1 hs₀le hbB, ?_⟩
+    Num.Consts.order_le (k := k) (Nat.le_ceil C₇) hD1 hs₀le hbB, ?_⟩
   rw [← smul_smul]
   exact hs₀P
 

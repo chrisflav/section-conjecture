@@ -1,5 +1,6 @@
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Complex.ExponentialBounds
 
 /-!
 # S8a. The parameters of Masser's §4 and the final inequality
@@ -99,8 +100,10 @@ theorem S₀_le_Sn (hk : k.Ok) {D : ℕ} (hD : 1 ≤ D) : S₀ D ≤ k.Sn D := b
   unfold S₀ Sn
   have h1 : D ^ 10 ≤ D ^ (6 * (k.g + 1)) :=
     Nat.pow_le_pow_right hD (by have := hk.g; omega)
-  have h2 : 1 ≤ k.K₇ * (k.g + 2) ^ (k.g + 1) :=
-    Nat.mul_le_mul hk.K₇ (Nat.one_le_pow _ _ (by omega)) |>.trans_eq' (by ring)
+  have h2 : 0 < k.K₇ * (k.g + 2) ^ (k.g + 1) :=
+    Nat.mul_pos hk.K₇ (Nat.pow_pos (by omega))
+  exact h1.trans (Nat.le_mul_of_pos_left _ h2)
+
 /-- `log x ≤ x`. -/
 theorem log_le_self' {x : ℝ} (hx : 0 ≤ x) : log x ≤ x := by
   rcases hx.eq_or_lt with h | h
@@ -174,6 +177,7 @@ theorem logJ_le {D : ℕ} (hD : 1 ≤ D) :
   have h5 := log_le_self' (show (0 : ℝ) ≤ D by linarith)
   have h7 : log ((D : ℝ) ^ 6 + 1) ≤ 7 * D := by linarith
   have := mul_le_mul_of_nonneg_left h7 (show (0 : ℝ) ≤ (k.g : ℝ) + 1 by positivity)
+  push_cast
   linarith
 
 variable (k) in
@@ -304,7 +308,6 @@ theorem lhs_le (hk : k.Ok) {D : ℕ} (hD : 1 ≤ D) : k.lhs D ≤ k.Kbig * (D : 
   have hlogG : 0 ≤ log k.G := log_nonneg (one_le_G hk)
   have hX0 := X_nonneg hk D
   have hcL0 := cL_nonneg hk D
-  rw [Lp_cast] at *
   unfold lhs
   rw [Lp_cast]
   have t1 : ((D : ℝ) ^ 6 + 1) * log (k.R D) ≤ 2 * k.b₃ * (D : ℝ) ^ 9 := by
@@ -312,7 +315,7 @@ theorem lhs_le (hk : k.Ok) {D : ℕ} (hD : 1 ≤ D) : k.lhs D ≤ k.Kbig * (D : 
     calc ((D : ℝ) ^ 6 + 1) * log (k.R D) ≤ (2 * (D : ℝ) ^ 6) * (k.b₃ * D) :=
           mul_le_mul h6 (logR_le hk hD) (logR_nonneg hk hD) (by positivity)
       _ = 2 * k.b₃ * (D : ℝ) ^ 7 := by ring
-      _ ≤ 2 * k.b₃ * (D : ℝ) ^ 9 := by gcongr; exact hp 7 9 (by norm_num)
+      _ ≤ 2 * k.b₃ * (D : ℝ) ^ 9 := by gcongr; norm_num
   have t2 : log (((Lp D + 1) ^ (k.g + 1) : ℕ) : ℝ) ≤ 7 * (k.g + 1) * (D : ℝ) ^ 9 :=
     (logJ_le hD).trans (mul_le_mul_of_nonneg_left (by simpa using hp 1 9 (by norm_num))
       (by positivity))
@@ -320,7 +323,7 @@ theorem lhs_le (hk : k.Ok) {D : ℕ} (hD : 1 ≤ D) : k.lhs D ≤ k.Kbig * (D : 
     (X_le hk hD).trans (mul_le_mul_of_nonneg_left (hp 8 9 (by norm_num)) (b₂_nonneg hk))
   have t4 : (k.g : ℝ) * (D : ℝ) ^ 6 * log k.G ≤ k.g * log k.G * (D : ℝ) ^ 9 := by
     calc (k.g : ℝ) * (D : ℝ) ^ 6 * log k.G = k.g * log k.G * (D : ℝ) ^ 6 := by ring
-      _ ≤ k.g * log k.G * (D : ℝ) ^ 9 := by gcongr; exact hp 6 9 (by norm_num)
+      _ ≤ k.g * log k.G * (D : ℝ) ^ 9 := by gcongr; norm_num
   have t5 : (k.g : ℝ) * (D : ℝ) ^ 6 * (k.cθ * (1 + k.cb ^ 2) + 2 * k.rW D ^ 2) ≤
       k.g * (k.cθ * (1 + k.cb ^ 2) + 2 * k.b₄ ^ 2) * (D : ℝ) ^ 9 := by
     have hr2 : k.rW D ^ 2 ≤ k.b₄ ^ 2 * (D : ℝ) ^ 2 := by
@@ -331,7 +334,7 @@ theorem lhs_le (hk : k.Ok) {D : ℕ} (hD : 1 ≤ D) : k.lhs D ≤ k.Kbig * (D : 
         ≤ k.g * (D : ℝ) ^ 6 * (k.cθ * (1 + k.cb ^ 2) * (D : ℝ) ^ 2 +
           2 * (k.b₄ ^ 2 * (D : ℝ) ^ 2)) := by gcongr
       _ = k.g * (k.cθ * (1 + k.cb ^ 2) + 2 * k.b₄ ^ 2) * (D : ℝ) ^ 8 := by ring
-      _ ≤ _ := by gcongr; exact hp 8 9 (by norm_num)
+      _ ≤ _ := by gcongr; norm_num
   have t6 : k.cL D * ((k.g + 1) * (k.g + 1) * (D : ℝ) ^ 6 + k.X D +
       (k.g + 1) * (D : ℝ) ^ 6 * k.cL D) ≤ k.b₅ * k.b₆ * (D : ℝ) ^ 9 := by
     have e1 : ((k.g : ℝ) + 1) * (k.g + 1) * (D : ℝ) ^ 6 ≤ (k.g + 1) * (k.g + 1) * (D : ℝ) ^ 8 :=
@@ -340,7 +343,7 @@ theorem lhs_le (hk : k.Ok) {D : ℕ} (hD : 1 ≤ D) : k.lhs D ≤ k.Kbig * (D : 
       calc ((k.g : ℝ) + 1) * (D : ℝ) ^ 6 * k.cL D ≤ (k.g + 1) * (D : ℝ) ^ 6 * (k.b₅ * D) := by
             gcongr; exact cL_le hk hD
         _ = (k.g + 1) * k.b₅ * (D : ℝ) ^ 7 := by ring
-        _ ≤ _ := by gcongr; exact hp 7 8 (by norm_num)
+        _ ≤ _ := by gcongr; norm_num
     have hin : ((k.g : ℝ) + 1) * (k.g + 1) * (D : ℝ) ^ 6 + k.X D +
         (k.g + 1) * (D : ℝ) ^ 6 * k.cL D ≤ k.b₆ * (D : ℝ) ^ 8 := by
       have := X_le hk hD
@@ -399,7 +402,7 @@ theorem decay_le (hk : k.Ok) {D : ℕ} (hD : 3 ≤ D) :
     field_simp
   have h3 : 1 / ((D : ℝ) * S₀ D) ≤ exp (-1) := by
     rw [exp_neg, one_div]
-    have he : exp 1 ≤ 3 := (exp_one_lt_d9.trans (by norm_num)).le
+    have he : exp 1 ≤ 3 := Real.exp_one_lt_three.le
     gcongr
     nlinarith
   have h4 : (k.c * k.Sn D / k.R D) ^ (S₀ D + 1) ≤ (k.c * k.Sn D / k.R D) ^ S₀ D :=
@@ -462,7 +465,7 @@ theorem R_pow_eq (D : ℕ) : k.R D ^ (2 * k.g) =
     k.c ^ 2 * (k.α : ℝ) ^ 2 * (D : ℝ) ^ (2 * (6 * (k.g + 1)) + 1) by ring, mul_pow, ← pow_mul]
 
 /-- The multiples used: `S R^(2g) ≤ C D^κ`. -/
-theorem mult_le (hk : k.Ok) (D : ℕ) :
+theorem mult_le (D : ℕ) :
     (k.Sn D : ℝ) * k.R D ^ (2 * k.g) ≤ k.Cbig * (D : ℝ) ^ k.κ := by
   rw [Sn_eq, R_pow_eq]
   have e : (k.α : ℝ) * (D : ℝ) ^ (6 * (k.g + 1)) * ((k.c ^ 2 * (k.α : ℝ) ^ 2) ^ (2 * k.g) *
@@ -493,7 +496,7 @@ theorem Sn_eq' (D : ℕ) :
   ring
 
 /-- The number of zeros needed by the zero estimate is at most `S`. -/
-theorem zeros_le {C₇ : ℝ} (hC₇ : C₇ ≤ k.K₇) (hC₇0 : 0 ≤ C₇) {D : ℕ}
+theorem zeros_le {C₇ : ℝ} (hC₇ : C₇ ≤ k.K₇) {D : ℕ}
     (hD : 1 ≤ D) {s : ℕ}
     (hs : (s : ℝ) ≤ C₇ * (((k.g + 1) * Lp D + 1 : ℕ) : ℝ) ^ (k.g + 1)) :
     s ≤ k.Sn D := by
@@ -504,7 +507,7 @@ theorem zeros_le {C₇ : ℝ} (hC₇ : C₇ ≤ k.K₇) (hC₇0 : 0 ≤ C₇) {D
   exact_mod_cast h2
 
 /-- The order of the torsion point: `s₀ b ≤ C D^μ`. -/
-theorem order_le (hk : k.Ok) {C₇ : ℝ} (hC₇ : C₇ ≤ k.K₇) (hC₇0 : 0 ≤ C₇) {D : ℕ}
+theorem order_le {C₇ : ℝ} (hC₇ : C₇ ≤ k.K₇) {D : ℕ}
     (hD : 1 ≤ D) {s₀ b : ℕ}
     (hs : (s₀ : ℝ) ≤ C₇ * (((k.g + 1) * Lp D + 1 : ℕ) : ℝ) ^ (2 * k.g + 1))
     (hb : (b : ℝ) ≤ k.R D ^ (2 * k.g)) : ((s₀ * b : ℕ) : ℝ) ≤ k.Cbig * (D : ℝ) ^ k.μ := by
