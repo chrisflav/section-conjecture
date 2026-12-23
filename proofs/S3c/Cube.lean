@@ -56,7 +56,7 @@ theorem exists_abs_two_nsmul_le (hs : L.Generates s) :
     rw [GrpObj.inv_eq_inv, GrpObj.comp_inv, Category.comp_id]
     rfl
   rw [e2, ei] at this
-  convert this using 2
-  ring
+  rw [abs_le] at this ⊢
+  constructor <;> linarith [this.1, this.2]
 
 end Masser

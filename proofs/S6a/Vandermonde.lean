@@ -66,7 +66,8 @@ variable {K L : Type*} [Field K] [Field L] [Algebra K L] [Algebra R K] [Algebra 
 multiplication by `g(x)` is `M_g`. -/
 lemma leftMulMatrix_aeval (pb : PowerBasis K L) {F : R[X]} (hF : F.Monic)
     (hFx : aeval pb.gen F = 0) (he : F.natDegree = pb.dim) (g : R[X]) :
-    Algebra.leftMulMatrix pb.basis (aeval pb.gen g) = (mulMatrix F g pb.dim).map (algebraMap R K) := by
+    Algebra.leftMulMatrix pb.basis (aeval pb.gen g) =
+      (mulMatrix F g pb.dim).map (algebraMap R K) := by
   classical
   have hF1 : F ≠ 1 := fun h => by
     have := pb.dim_pos

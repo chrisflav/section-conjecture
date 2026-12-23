@@ -101,8 +101,11 @@ theorem prime_bounds [IsAlgClosed k] [CharZero k]
   · rw [← finrank_Aν]
     refine finrank_le_of_scale θ hθ hu (Aν P ν) ν fun a ha => ?_
     have h1 : scaleQuot P hhom a = (2 : k) ^ ν • a := scaleQuot_of_mem P hhom ha
-    rw [Algebra.smul_def] at h1
-    exact h1
+    refine h1.trans ?_
+    obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective a
+    rw [← Ideal.Quotient.mk_algebraMap, ← map_mul, MvPolynomial.algebraMap_eq,
+      ← smul_eq_C_mul]
+    rfl
   · rw [← finrank_Aν]
     exact le_finrank_of_primitive (Aν P) hB hmul hu1 hu hν
 

@@ -50,6 +50,8 @@ section Heights
 
 variable {A}
 
+omit [FiniteDimensional ℚ F] [Finite σ]
+
 theorem wh_add (y z : A.Point F̄) :
     AV.weilHeight (fun i => (p₁ * p₂ : (prod A).sch ⟶ A.sch).left.rawMap (s i))
         ((prod A).map F̄.val (pt y z)) =
@@ -102,8 +104,8 @@ theorem exists_abs_add_sub_le (hs : L.Generates s) :
   rw [weilHeight_mul (prod A) hm hd, weilHeight_mul (prod A) ((h₁.mul h₁).mul h₂) hn,
     weilHeight_mul (prod A) (h₁.mul h₁) h₂, weilHeight_mul (prod A) h₁ h₁, wh_add, wh_sub,
     wh_p₁, wh_p₂, wh_neg] at this
-  convert this using 2
-  ring
+  rw [abs_le] at this ⊢
+  constructor <;> linarith [this.1, this.2]
 
 theorem exists_abs_sym_parallelogram_le (hs : L.Generates s) :
     ∃ C : ℝ, ∀ y z : A.Point F̄,
@@ -121,8 +123,7 @@ theorem exists_abs_sym_parallelogram_le (hs : L.Generates s) :
   have e1 : -Y + -Z = -(Y + Z) := (neg_add Y Z).symm
   have e2 : -Y - -Z = -(Y - Z) := by abel
   rw [e1, e2, neg_neg] at h2
-  refine le_trans (le_of_eq ?_) ((abs_add_le _ _).trans (add_le_add h1 h2))
-  congr 1
-  ring
+  rw [abs_le] at h1 h2 ⊢
+  constructor <;> linarith [h1.1, h1.2, h2.1, h2.2]
 
 end Masser.Parallelogram

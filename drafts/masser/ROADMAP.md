@@ -37,7 +37,7 @@ Proposed statement changes go through the coordinator.
 | P7 | S0 | **S0 done**: `wt/wip/proofs/S0/Embedded.lean` (current S0; API by P7, `exists_ratios_nsmul_subset` and `exists_degree_nsmul_le` proved) |
 | P8 | S3b | `exists_projectiveHeight_le` (target) **proved** in `wt/wip/proofs/S3b/WeilMachine.lean`; it also disproves the old `weilHeight_mul` (`Masser.not_forall_weilHeight_mul`) |
 | P9 | S6a | assigned |
-| P14 | S7a | partly done in `wt/wip/proofs/S7/Subgroups.lean`: `gaProd` is a real `ProjGroup` (all five `gaProdι_*` obligations proved); `eq_prod_of_infinite_fst` proved from one new lemma, `finite_fst_of_inter_eq_bot` (rigidity: no algebraic homomorphism `A → 𝔾_a`; still sorry). Still open: `dim_gaProd_prod` and `card_le_deg_gaProd_prod`, which need the S6a Hilbert-function API |
+| P14 | S7a | partly done in `wt/wip/proofs/S7/Subgroups.lean`: `gaProd` is a real `ProjGroup` (all five `gaProdι_*` obligations proved); `eq_prod_of_infinite_fst` proved from one new lemma, `finite_fst_of_inter_eq_bot` (rigidity: no algebraic homomorphism `A → 𝔾_a`; still sorry). `dim_gaProd_prod` and `card_le_deg_gaProd_prod` proved directly (Hilbert function of a finite union of lines: `#T(ν+1-(#T-1)) ≤ H(ν) ≤ #T(ν+1)`, so dim 1, deg `#T`). Only the rigidity sorry remains; item 1 of it (Zariski continuity, translations) comes from `proofs.S7b.Translate` |
 | P17 | S8a (after verifying S7b/S8a) | assigned; S7b/S8a verified, changes applied (below) |
 | others | — | open |
 
