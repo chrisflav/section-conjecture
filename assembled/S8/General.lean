@@ -1,5 +1,6 @@
 import assembled.S8.Core
 import assembled.S8.Poincare
+import assembled.S8.General.Embedded
 
 /-!
 # S8c. Masser's theorem for an embedded abelian variety (Masser 1984, §5)
@@ -24,7 +25,7 @@ theorem masser_embedded (E : ProjGroup σ) (hE : E.IsAbelian) (hQ : E.IsDefinedO
     (hq : ∀ (m : ℕ) (P : E.G), PS.IsAlgPt (E.ι P) → q (m • P) = (m : ℝ) ^ 2 * q P)
     (hh : ∀ P : E.G, PS.IsAlgPt (E.ι P) → PS.height (E.ι P) ≤ 2 * q P + C₁) :
     ∃ c : ℝ, 0 < c ∧ ∃ κ : ℕ, ∀ D : ℕ, 1 ≤ D → ∀ P : E.G, PS.IsAlgPt (E.ι P) →
-      PS.degree (E.ι P) ≤ D → ¬IsOfFinAddOrder P → c / (D : ℝ) ^ κ ≤ q P := by
-  sorry
+      PS.degree (E.ι P) ≤ D → ¬IsOfFinAddOrder P → c / (D : ℝ) ^ κ ≤ q P :=
+  S8c.masser_embedded E hE hQ hM q C₁ hq hh
 
 end Masser

@@ -37,12 +37,14 @@ DROP = [
     ('S9/Bridge', ['weilHeight_map']),
 ]
 
-S7 = ['S7/Subgroups/Basic', 'S7/Subgroups/Elimination', 'S7/Subgroups',
+S7 = ['S4/GEq/Periodic', 'S4/GEq/Upper', 'S7/Subgroups/Basic', 'S7/Subgroups/Elimination', 'S7/Subgroups',
       'S7/Philippon/Translate', 'S7/Philippon/Hilbert', 'S7/Philippon/Components',
       'S7/Philippon', 'S7/Special/Segre', 'S7/Special/Dim', 'S7/Special']
 S8 = ['S8/Core/' + n for n in ['Heights', 'Points', 'Arith', 'Denominator', 'Siegel',
                                'Liouville', 'Extrapolation', 'Vanishing', 'Geometry',
                                'Numerics', 'Reduce', 'Main']]
+S8 += ['S8/Poincare/' + n for n in ['HeightMap', 'Restrict', 'Unif', 'Bridge', 'Defined',
+                                  'Decomp', 'Poincare']] + ['S8/General/Embedded']
 S9 = ['S9/Bridge/Model', 'S9/Bridge/Laws', 'S9/Bridge/Assembly', 'S9/Bridge']
 
 # (modules, old, new, qualifiers that are dropped)

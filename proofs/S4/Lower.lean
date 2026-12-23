@@ -93,20 +93,13 @@ theorem contDiff_eval_theta (hθ : ∀ i, ContDiff ℂ 1 fun z => U.θ z i)
   | add p q hp hq => simp only [map_add]; exact hp.add hq
   | mul_X p i hp => simp only [map_mul, eval_X]; exact hp.mul (hθ i)
 
-theorem eval_aeval_eq {τ : Type*} (v : σ → ℂ) (ℓ : τ → MvPolynomial σ ℂ)
-    (q : MvPolynomial τ ℂ) : eval v (aeval ℓ q) = eval (fun j => eval v (ℓ j)) q := by
-  induction q using MvPolynomial.induction_on with
-  | C a => simp
-  | add p q hp hq => rw [map_add, map_add, hp, hq, map_add]
-  | mul_X p j hp => rw [map_mul, map_mul, hp, aeval_X, map_mul, eval_X]
-
 theorem g_le_dim_of_contDiff (hθ : ∀ i, ContDiff ℂ 1 fun z => U.θ z i) :
     U.g ≤ PS.dim (Set.range E.ι) := by
   classical
   set S := Set.range E.ι
   have hS : IsIrreducible S := E.isIrreducible
   set P := S5b.vanishingIdeal S
-  haveI hP : P.IsPrime := S5b.isPrime_vanishingIdeal hS
+  have hP : P.IsPrime := S5b.isPrime_vanishingIdeal hS
   have hhom := S5b.isHomogeneous_vanishingIdeal S
   obtain ⟨x₀, hx₀⟩ := hS.nonempty
   obtain ⟨i₀, hi₀⟩ := S5b.exists_rep_ne_zero x₀
@@ -192,7 +185,7 @@ theorem g_le_dim_of_contDiff (hθ : ∀ i, ContDiff ℂ 1 fun z => U.θ z i) :
       obtain ⟨htU, hΦt, -, -⟩ := hγ t (hball t ht)
       have hmonic := (hQm i).map (eval (Fin.cons 1 (Φ z₀)))
       rw [Polynomial.mem_rootSet_of_ne hmonic.ne_zero, Polynomial.aeval_def,
-        Polynomial.eval₂_eq_eval_map, Polynomial.map_id]
+        Polynomial.eval₂_eq_eval_map, Algebra.algebraMap_self, Polynomial.map_id]
       rw [← hΦt]
       exact hQ i (γ t) htU
     · simp [hγ0]

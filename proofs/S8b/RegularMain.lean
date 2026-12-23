@@ -9,9 +9,9 @@ Let `x₀` be generic over `ℚ̄` and `P₀` forms over `ℚ̄` with `[P₀(x�
 * `good_of_isGeneric`: `[P₀(w)] = f w` at every `w` generic over `ℚ̄`, since `w` is
   conjugate to `x₀` and `f` commutes with `Aut(ℂ / ℚ̄)`.
 * `mem_H_of_inU`: `[P₀(x)] ∈ H` on `U`, as this is a condition over `ℚ̄` true at `x₀`.
-* `add_of_isGeneric`: for `y` generic over `ℚ̄`, `[P₀(x + y)] = [P₀(x)] + f y` whenever
-  `x, x + y ∈ U`. The failure locus is open, defined by forms, and contains no generic
-  point over `ℚ̄(y)`; hence it is empty.
+* `add_of_isGeneric`: `[P₀(x + y)] = [P₀(x)] + f y` whenever `x, x + y ∈ U`. The failure
+  locus is open, defined by forms, and contains no generic point over `ℚ̄(y, f y)`; hence it
+  is empty.
 * `good_of_inU`: `[P₀(x)] = f x` on `U`: take `y` generic over `ℚ̄(x)` with `y, x + y ∈ U`.
 -/
 
@@ -124,6 +124,7 @@ theorem ev_smul {P : σ → MvPolynomial σ ℂ} {e : ℕ} (hP : ∀ k, (P k).Is
   simp only [ev, Pi.smul_apply, smul_eq_mul]
   rw [eval_smul_of_isHomogeneous (hP k)]
 
+omit [Fintype σ] in
 theorem ev_zero {P : σ → MvPolynomial σ ℂ} {e : ℕ} (hP : ∀ k, (P k).IsHomogeneous e)
     (he : 1 ≤ e) : ev P 0 = 0 := by
   have := ev_smul hP 0 0
@@ -220,7 +221,7 @@ theorem mem_H_of_inU {x₀ : E.G} (hx₀ : IsGeneric E alg x₀) (hgood : Good f
 include hE hQ hHQ hKQ hsup hf hPa hPh he in
 /-- For `y` generic over `ℚ̄`, `[P₀(x + y)] = [P₀(x)] + f y` on `U ∩ (U - y)`. -/
 theorem add_of_isGeneric {x₀ : E.G} (hx₀ : IsGeneric E alg x₀) (hgood : Good f P₀ x₀)
-    {y : E.G} (hy : IsGeneric E alg y) {x : E.G} (hx : InU P₀ x) (hxy : InU P₀ (x + y))
+    {y : E.G} {x : E.G} (hx : InU P₀ x) (hxy : InU P₀ (x + y))
     {h₁ : E.G} (hh₁ : E.ι h₁ = PS.mk _ hx) : PS.mk _ hxy = E.ι (h₁ + (f y : E.G)) := by
   classical
   obtain ⟨Λ⟩ : Nonempty (QLaw E) := ⟨qlaw hQ⟩
@@ -391,18 +392,17 @@ theorem good_of_inU {x₀ : E.G} (hx₀ : IsGeneric E alg x₀) (hgood : Good f 
   have hs : (Set.range (E.ι x).rep).Countable := Set.countable_range _
   obtain ⟨y, hyg, hqy⟩ := exists_isGeneric_ne hE hQ hs hqh hq0
   obtain ⟨hyU, hyxU⟩ := hqU y hqy
-  have hgy : IsGeneric E alg y := hyg.mono (alg_le_fieldOf _)
   have hgyx : IsGeneric E alg (x + y) := by
     rw [add_comm]
     exact (hyg.add hQ (alg_le_fieldOf _) fun i => subset_fieldOf _ ⟨i, rfl⟩).mono
       (alg_le_fieldOf _)
   obtain ⟨h₁, -, hh₁⟩ := mem_H_of_inU hHc hHi hHQ hPa hPh hx₀ hgood hx
-  have hadd := add_of_isGeneric hE hQ hHc hHi hKc hKi hHQ hKQ hsup hf hPa hPh he hx₀ hgood hgy
-    hx hyxU hh₁
+  have hadd := add_of_isGeneric hE hQ hHc hHi hKc hKi hHQ hKQ hsup hf hPa hPh he hx₀ hgood hx
+    hyxU hh₁
   obtain ⟨_, hm⟩ := good_of_isGeneric hQ hHc hHi hKc hKi hHQ hKQ hsup hf hPa hPh hx₀ hgood hgyx
   have : h₁ = (f x : E.G) := by
     have h2 : E.ι (h₁ + (f y : E.G)) = E.ι ((f x : E.G) + (f y : E.G)) := by
-      rw [← hadd, ← hm, map_add]
+      rw [← hadd, hm, map_add]
       rfl
     exact add_right_cancel (E.injective h2)
   refine ⟨hx, ?_⟩

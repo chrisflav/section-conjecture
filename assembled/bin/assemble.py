@@ -31,6 +31,9 @@ FILES = {
     DP + '/S3d.lean': 'S3/TateLimit',
     P + '/S3e/NeronTate.lean': 'S3/NeronTate',
     DP + '/S4b.lean': 'S4/Box',
+    P + '/S4/Periodic.lean': 'S4/GEq/Periodic',
+    P + '/S4/Cauchy.lean': 'S4/GEq/Cauchy',
+    P + '/S4/Upper.lean': 'S4/GEq/Upper',
     P + '/S5b/Ideal.lean': 'S5/Coordinates/Ideal',
     P + '/S5b/Coords.lean': 'S5/Coordinates/Coords',
     DP + '/S5a.lean': 'S5/Products',
@@ -46,8 +49,14 @@ FILES = {
     P + '/S7c/Segre.lean': 'S7/Special/Segre',
     P + '/S7c/Dim.lean': 'S7/Special/Dim',
     P + '/S7c/Special.lean': 'S7/Special',
-    S + '/S8/Poincare.lean': 'S8/Poincare',
-    S + '/S8/General.lean': 'S8/General',
+    P + '/S8b/HeightMap.lean': 'S8/Poincare/HeightMap',
+    P + '/S8b/Restrict.lean': 'S8/Poincare/Restrict',
+    P + '/S8b/Unif.lean': 'S8/Poincare/Unif',
+    P + '/S8b/Bridge.lean': 'S8/Poincare/Bridge',
+    P + '/S8b/Defined.lean': 'S8/Poincare/Defined',
+    P + '/S8b/Decomp.lean': 'S8/Poincare/Decomp',
+    P + '/S8b/Poincare.lean': 'S8/Poincare/Poincare',
+    P + '/S8c/Embedded.lean': 'S8/General/Embedded',
     S + '/S9/Final.lean': 'S9/Final',
 }
 for n in ['Monomial', 'Noether', 'Graded', 'Field', 'Vandermonde', 'Trunc', 'Specialize',
@@ -76,7 +85,10 @@ IMPORTS['proofs.S3c.BridgeInterface'] = 'S3/Cube/Bridge'
 
 # per-module overrides of imports
 OVERRIDE = {
-    'S8/Core/Reduce': {'masser.Scaffold.S8.Core': 'S0/Embedded'},
+    # the imports of scaffold S8/Core, without the module itself (edited by hand)
+    'S8/Core/Reduce': {'masser.Scaffold.S8.Core': 'S7/Special'},
+    'S8/Poincare/Restrict': {'masser.Scaffold.S8.Poincare': 'S8/Poincare/Defs'},
+    'S8/Poincare/Poincare': {'masser.Scaffold.S8.Poincare': 'S8/Poincare/Defs'},
 }
 
 

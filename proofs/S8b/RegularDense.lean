@@ -55,17 +55,17 @@ theorem exists_decomp (q : MvPolynomial σ ℂ) :
   · ext m
     simp only [coeff_sum, coeff_C_mul, hQc]
     by_cases hm : m ∈ q.support
-    · simp only [if_pos hm]
+    · simp only [hm, ↓reduceIte]
       have hV : q.coeff m ∈ V :=
         Submodule.subset_span (coeff_mem_coeffs m (mem_support_iff.mp hm))
       have := congrArg Subtype.val (b.sum_repr ⟨q.coeff m, hV⟩)
       simp only [Submodule.coe_sum, Submodule.coe_smul] at this
-      simp only [coord, dif_pos hV]
+      simp only [coord, hV, ↓reduceDIte]
       conv_lhs => rw [← this]
       refine Finset.sum_congr rfl fun i _ => ?_
       rw [Algebra.smul_def, mul_comm]
       rfl
-    · simp only [if_neg hm, mul_zero, Finset.sum_const_zero]
+    · simp only [hm, ↓reduceIte, mul_zero, Finset.sum_const_zero]
       exact (notMem_support_iff.mp hm)
   · intro a ha hsum i
     have hli := Fintype.linearIndependent_iff.mp b.linearIndependent
@@ -95,6 +95,7 @@ theorem exists_isAlgPt_ne_of_mem (hE : E.IsAbelian) (hQ : E.IsDefinedOverQbar)
     have : E.ι y ∈ closure (Set.range E.ι) := subset_closure ⟨y, rfl⟩
     rw [hS] at this
     exact this s hs
+  have : IsAlgClosure ℚ alg := algebraicClosure.isAlgClosure (F := ℚ) (E := ℂ)
   have : IsAlgClosed alg := IsAlgClosure.isAlgClosed ℚ
   have hpre : ∀ p ∈ polyIn σ alg, ∃ p' : MvPolynomial σ alg, map (algebraMap alg ℂ) p' = p :=
     fun p hp => hp

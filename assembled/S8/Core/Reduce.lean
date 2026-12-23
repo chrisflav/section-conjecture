@@ -1,4 +1,10 @@
-import assembled.S0.Embedded
+import assembled.S7.Special
+import assembled.S4.Box
+import assembled.S1.Grid
+import assembled.S2.Liouville
+import assembled.S2.Siegel
+import assembled.S2.PolyHeight
+import assembled.S5.Products
 
 /-!
 # S8a. Reduction of `masser_core` to large degrees
