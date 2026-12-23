@@ -244,6 +244,7 @@ def toQM : MvPolynomial σ ℂ →+* QM P :=
     ((algebraMap (MvPolynomial σ ℂ ⧸ P) (FractionRing (MvPolynomial σ ℂ ⧸ P))).comp
       (Ideal.Quotient.mk P))
 
+omit [Fintype σ] in
 theorem toQM_eq_zero_iff (p : MvPolynomial σ ℂ) : toQM P p = 0 ↔ p ∈ P := by
   simp only [toQM, RingHom.comp_apply]
   rw [map_eq_zero_iff (algebraMap (FractionRing (MvPolynomial σ ℂ ⧸ P)) (QM P))
@@ -350,16 +351,20 @@ theorem exists_isGeneric_ne (hE : E.IsAbelian) (hQ : E.IsDefinedOverQbar) {s : S
   exact hy (hx q n hqL hq h0 y)
 
 /-- Translation by a point with coordinates in `L` preserves genericity over `L`. -/
-theorem IsGeneric.add (hQ : E.IsDefinedOverQbar) {L : IntermediateField ℚ ℂ} (hL : alg ≤ L)
+theorem IsGeneric.add_of_law (Λ : QLaw E) {L : IntermediateField ℚ ℂ} (hL : alg ≤ L)
     {x : E.G} (hx : IsGeneric E L x) {y : E.G} (hy : ∀ i, (E.ι y).rep i ∈ L) :
     IsGeneric E L (x + y) := by
-  set Λ := qlaw hQ
   intro p n hp hpn h0 z
   have hall : ∀ j, ∀ w, eval (E.ι w).rep (Λ.pull j (E.ι y).rep p) = 0 := fun j =>
     hx _ _ (Λ.pull_mem_polyIn hL j hy hp) (Λ.isHomogeneous_pull j _ hpn)
       ((Λ.eval_add_eq_zero_iff hpn x y).mp h0 j)
   have := (Λ.eval_add_eq_zero_iff hpn (z - y) y).mpr fun j => hall j (z - y)
   rwa [sub_add_cancel] at this
+
+theorem IsGeneric.add (hQ : E.IsDefinedOverQbar) {L : IntermediateField ℚ ℂ} (hL : alg ≤ L)
+    {x : E.G} (hx : IsGeneric E L x) {y : E.G} (hy : ∀ i, (E.ι y).rep i ∈ L) :
+    IsGeneric E L (x + y) :=
+  hx.add_of_law (qlaw hQ) hL hy
 
 /-! ## Conjugacy of generic points -/
 

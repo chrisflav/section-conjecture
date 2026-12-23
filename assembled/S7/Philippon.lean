@@ -144,7 +144,7 @@ theorem isCompIn_image_add_right {V W : Set E.G} (hW : IsClosed W) (hV : IsCompI
   have := eq_of_dim_image_le (IsClosed.image_add_right (hV.isClosed hW) g) (hV'.isClosed hW) hV'.2.1
     hVg.nonempty hV'g (by
       rw [dim_image_add_right V g ha, hdim]
-      exact dim_mono (Set.image_mono hV'.1))
+      exact S6b.dim_mono (Set.image_mono hV'.1))
   rwa [this]
 
 theorem image_add_right_subset_of_mem {H : AddSubgroup E.G} {g x : E.G}
@@ -250,7 +250,7 @@ theorem exists_stab_bound {D : ℕ} (hD : 1 ≤ D) (T : Finset E.G) (h0 : (0 : E
       ⟨_, hsub ⟨0, hW0 0 (Nat.zero_le _), rfl⟩⟩
     have := dim_inter_lt' isClosed_closure hXi hp hne hmeet
     rw [dim_closure] at this
-    exact (dim_mono hsub).trans_lt this
+    exact (S6b.dim_mono hsub).trans_lt this
   -- pigeonhole
   set d : ℕ → ℕ := fun k => PS.dim (E.ι '' W k)
   obtain ⟨k, hkn, hdk⟩ : ∃ k < n, d (k + 1) = d k := by
@@ -261,7 +261,7 @@ theorem exists_stab_bound {D : ℕ} (hD : 1 ≤ D) (T : Finset E.G) (h0 : (0 : E
       | zero => intro; omega
       | succ k ih =>
         intro hk
-        have h1 : d (k + 1) ≤ d k := dim_mono (Set.image_mono (hWanti k))
+        have h1 : d (k + 1) ≤ d k := S6b.dim_mono (Set.image_mono (hWanti k))
         have h2 := h k (by omega)
         have := ih (by omega)
         omega
@@ -282,7 +282,7 @@ theorem exists_stab_bound {D : ℕ} (hD : 1 ≤ D) (T : Finset E.G) (h0 : (0 : E
     obtain ⟨V', hVV', hV'⟩ := exists_compIn_superset (hWc k) hVi hVWk
     have := eq_of_dim_image_le hVc (hV'.isClosed (hWc k)) hV'.2.1 hVi.nonempty hVV' (by
       rw [hVdim]
-      exact dim_mono (Set.image_mono hV'.1))
+      exact S6b.dim_mono (Set.image_mono hV'.1))
     rwa [this]
   have hVT : ∀ t ∈ S, (· + t) '' V ⊆ Wk := by
     rintro t ht _ ⟨v, hv, rfl⟩ τ hτ
@@ -458,9 +458,9 @@ theorem exists_stab_bound {D : ℕ} (hD : 1 ≤ D) (T : Finset E.G) (h0 : (0 : E
     rw [Finset.sum_product]
     simp only
     rw [Finset.sum_const, nsmul_eq_mul]
-  have hen : e ≤ n := dim_mono (Set.image_subset_range _ _)
+  have hen : e ≤ n := S6b.dim_mono (Set.image_subset_range _ _)
   have hD0 : (0 : ℝ) ≤ D := Nat.cast_nonneg _
-  have hdegpos : 0 ≤ PS.deg (E.ι '' (H : Set E.G)) := deg_nonneg _
+  have hdegpos : 0 ≤ PS.deg (E.ι '' (H : Set E.G)) := S6b.deg_nonneg _
   refine ⟨H, isAlgSubgroup_stab hVc hVi ha, hHne, ?_⟩
   calc (((QuotientAddGroup.mk : E.G → E.G ⧸ H) '' S).ncard : ℝ) *
         PS.deg (E.ι '' (H : Set E.G))

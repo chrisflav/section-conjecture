@@ -430,8 +430,9 @@ theorem nonempty_uniformization_restrict (hU : Nonempty (Uniformization E)) (hc 
     exact L.injective (Subtype.ext this)
   let ex : (Fin g' → ℂ) →+ (E.restrict B hc hi).G :=
     { toFun := fun z => ⟨U.exp (Lc z), W_le U (hLW z)⟩
-      map_zero' := by ext; simp
-      map_add' := fun z z' => by ext; simp }
+      map_zero' := Subtype.ext (show U.exp (Lc 0) = 0 by rw [map_zero, map_zero])
+      map_add' := fun z z' => Subtype.ext (show U.exp (Lc (z + z')) = U.exp (Lc z) +
+        U.exp (Lc z') by rw [map_add, map_add]) }
   have hW_eq := expW_eq U hc hdiv
   obtain ⟨c, hc'⟩ := U.growth
   have hc0 : 0 ≤ c := by
@@ -476,7 +477,7 @@ theorem nonempty_uniformization_restrict (hU : Nonempty (Uniformization E)) (hc 
   · obtain ⟨ω, hωW, hω0, hle⟩ := hc₁ (Lc z) (hLW z)
     refine ⟨Li ⟨ω, hωW⟩, ?_, ?_⟩
     · rw [AddMonoidHom.mem_ker]
-      ext
+      refine Subtype.ext ?_
       change U.exp (Lc (Li ⟨ω, hωW⟩)) = 0
       have : Lc (Li ⟨ω, hωW⟩) = ω := congrArg Subtype.val (L.apply_symm_apply ⟨ω, hωW⟩)
       rw [this, hω0]

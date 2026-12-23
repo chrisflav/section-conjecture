@@ -384,9 +384,9 @@ theorem isHomogeneous_pullAt (c : Fin 2 → ℂ) {p : MvPolynomial (Fin 2 × σ)
   simpa using hp.eval₂ C _ (fun r => isHomogeneous_C σ r)
     fun k => (isHomogeneous_X ℂ k.2).C_mul (c k.1)
 
+omit [Fintype σ] in
 /-- A form of degree `ν` vanishing at the `ν + 2` test points of `ℙ¹ × {u}` vanishes on
 `ℙ¹ × {u}`. -/
-omit [Fintype σ] in
 theorem eval_tens_eq_zero {ν : ℕ} {p : MvPolynomial (Fin 2 × σ) ℂ} (hp : p.IsHomogeneous ν)
     (u : σ → ℂ) (h : ∀ m, eval (tens (testPt ν m) u) p = 0) (w : Fin 2 → ℂ) :
     eval (tens w u) p = 0 := by
@@ -695,7 +695,8 @@ theorem pt_infty_add_mem {H : AddSubgroup (ℂ × E.G)} {Y : Set (PS (Fin 2 × �
     funext k
     fin_cases k <;> simp [lam, h0]
   rw [hlam] at h2
-  have hpt : pt infty (E.ι (a + b)) = PS.mk (tens infty.rep _) (tens_ne_zero (PS.rep_ne_zero infty) hj) := by
+  have hpt : pt infty (E.ι (a + b)) =
+      PS.mk (tens infty.rep _) (tens_ne_zero (PS.rep_ne_zero infty) hj) := by
     rw [← L.represents a b j hj]
     conv_lhs => rw [← PS.mk_rep infty]
     rw [pt_mk]

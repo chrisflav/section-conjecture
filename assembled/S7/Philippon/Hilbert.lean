@@ -9,7 +9,7 @@ For subsets of `ℙ^σ(ℂ)` (with `PS.hilbertFn`, `PS.dim`, `PS.deg` of S6a):
 * `hilbertFn_le_of_ker_le`: a linear map out of the forms of degree `ν` whose kernel lies
   in `vanishing S ν` bounds `hilbertFn S ν` by the dimension of its target;
 * monotonicity, subadditivity over unions, the bound `(ν + 1) ^ card σ`;
-* `exists_bound`: the Hilbert function is `O((ν + 1) ^ dim S)`; `dim_mono`,
+* `exists_bound`: the Hilbert function is `O((ν + 1) ^ dim S)`; `S6b.dim_mono`,
   `dim_biUnion_le`;
 * `hilbertFn_le_of_pull`, `dim_le_of_pull`, `deg_le_of_pull`: comparison under a family of
   polynomial substitutions of degree `a` (used for translates);
@@ -28,10 +28,6 @@ namespace S7b
 open PS
 
 variable {σ : Type} [Fintype σ]
-
-instance instFiniteHomogeneousSubmodule (ν : ℕ) :
-    Module.Finite ℂ (homogeneousSubmodule σ ℂ ν) :=
-  Module.Finite.iff_fg.mpr (homogeneousSubmodule_fg σ ℂ ν)
 
 omit [Fintype σ] in
 omit [Fintype σ] in
@@ -97,38 +93,14 @@ theorem hilbertFn_le_pow (S : Set (PS σ)) (ν : ℕ) :
     hilbertFn S ν ≤ (ν + 1) ^ Fintype.card σ :=
   (Submodule.finrank_quotient_le _).trans (finrank_homogeneousSubmodule_le ν)
 
-theorem hilbertFn_mono {S T : Set (PS σ)} (h : S ⊆ T) (ν : ℕ) :
-    hilbertFn S ν ≤ hilbertFn T ν :=
-  hilbertFn_le_of_ker_le (vanishing T ν).mkQ
-    (by rw [Submodule.ker_mkQ]; exact PS.vanishing_anti h ν)
-
-theorem hilbertFn_union_le (S T : Set (PS σ)) (ν : ℕ) :
-    hilbertFn (S ∪ T) ν ≤ hilbertFn S ν + hilbertFn T ν := by
-  have := hilbertFn_le_of_ker_le (S := S ∪ T) ((vanishing S ν).mkQ.prod (vanishing T ν).mkQ)
-    (by
-      rw [LinearMap.ker_prod, Submodule.ker_mkQ, Submodule.ker_mkQ]
-      intro p hp
-      rw [Submodule.mem_inf] at hp
-      rw [PS.mem_vanishing]
-      rintro x (hx | hx)
-      · exact PS.mem_vanishing.mp hp.1 x hx
-      · exact PS.mem_vanishing.mp hp.2 x hx)
-  rwa [Module.finrank_prod] at this
-
-theorem hilbertFn_empty (ν : ℕ) : hilbertFn (∅ : Set (PS σ)) ν = 0 := by
-  have := hilbertFn_le_of_ker_le (S := ∅)
-    (0 : homogeneousSubmodule σ ℂ ν →ₗ[ℂ] (Fin 0 → ℂ))
-    (fun p _ => PS.mem_vanishing.mpr fun x hx => absurd hx (Set.notMem_empty x))
-  simpa using this
-
 theorem hilbertFn_biUnion_le {ι : Type*} (s : Finset ι) (A : ι → Set (PS σ)) (ν : ℕ) :
     hilbertFn (⋃ i ∈ s, A i) ν ≤ ∑ i ∈ s, hilbertFn (A i) ν := by
   classical
   induction s using Finset.induction_on with
-  | empty => simp [hilbertFn_empty]
+  | empty => simp [S6b.hilbertFn_empty]
   | insert a s ha ih =>
     rw [Finset.set_biUnion_insert, Finset.sum_insert ha]
-    exact (hilbertFn_union_le _ _ ν).trans (Nat.add_le_add_left ih _)
+    exact (S6b.hilbertFn_union_le _ _ ν).trans (Nat.add_le_add_left ih _)
 
 /-! ## Dimension -/
 
@@ -156,12 +128,8 @@ theorem exists_bound_of_le {S : Set (PS σ)} {e : ℕ} (he : dim S ≤ e) :
   gcongr
   · linarith [(Nat.cast_nonneg ν : (0 : ℝ) ≤ ν)]
 
-theorem dim_mono {S T : Set (PS σ)} (h : S ⊆ T) : dim S ≤ dim T := by
-  obtain ⟨C, -, hC⟩ := exists_bound T
-  exact dim_le_of_bound fun ν => (Nat.cast_le.mpr (hilbertFn_mono h ν)).trans (hC ν)
-
 theorem dim_empty_le (e : ℕ) : dim (∅ : Set (PS σ)) ≤ e :=
-  dim_le_of_bound (C := 0) fun ν => by simp [hilbertFn_empty]
+  dim_le_of_bound (C := 0) fun ν => by simp [S6b.hilbertFn_empty]
 
 theorem dim_union_le {S T : Set (PS σ)} {e : ℕ} (hS : dim S ≤ e) (hT : dim T ≤ e) :
     dim (S ∪ T) ≤ e := by
@@ -169,7 +137,7 @@ theorem dim_union_le {S T : Set (PS σ)} {e : ℕ} (hS : dim S ≤ e) (hT : dim 
   obtain ⟨C', -, hC'⟩ := exists_bound_of_le hT
   refine dim_le_of_bound (C := C + C') fun ν => ?_
   calc (hilbertFn (S ∪ T) ν : ℝ) ≤ hilbertFn S ν + hilbertFn T ν := by
-        exact_mod_cast hilbertFn_union_le S T ν
+        exact_mod_cast S6b.hilbertFn_union_le S T ν
     _ ≤ C * ((ν : ℝ) + 1) ^ e + C' * ((ν : ℝ) + 1) ^ e := add_le_add (hC ν) (hC' ν)
     _ = (C + C') * ((ν : ℝ) + 1) ^ e := by ring
 
@@ -264,10 +232,6 @@ theorem isCoboundedUnder_degSeq (S : Set (PS σ)) (e : ℕ) :
   isCoboundedUnder_le_of_eventually_le atTop (x := 0)
     (Eventually.of_forall fun ν => degSeq_nonneg S e ν)
 
-theorem deg_nonneg (S : Set (PS σ)) : 0 ≤ deg S :=
-  le_limsup_of_frequently_le (Frequently.of_forall fun ν => degSeq_nonneg S _ ν)
-    (isBoundedUnder_degSeq le_rfl)
-
 theorem eventually_degSeq_lt (S : Set (PS σ)) {ε : ℝ} (hε : 0 < ε) :
     ∀ᶠ ν in atTop, degSeq S (dim S) ν < deg S + ε :=
   eventually_lt_of_limsup_lt (lt_add_of_pos_right _ hε) (isBoundedUnder_degSeq le_rfl)
@@ -356,7 +320,7 @@ theorem deg_biUnion_le {ι : Type*} (s : Finset ι) (Y : ι → Set (PS σ)) :
       have := eventually_degSeq_lt (Y i) hε
       rwa [hdi] at this
     · simp only [hdi, ↓reduceIte, zero_add]
-      exact eventually_degSeq_lt_of_dim_lt (lt_of_le_of_ne (dim_mono hsub) hdi) hε
+      exact eventually_degSeq_lt_of_dim_lt (lt_of_le_of_ne (S6b.dim_mono hsub) hdi) hε
   have h2 : ∀ᶠ ν in atTop, degSeq A e ν ≤
       ∑ i ∈ s, ((if dim (Y i) = e then deg (Y i) else 0) + ε) := by
     filter_upwards [hev] with ν hν
@@ -491,7 +455,7 @@ theorem eq_singleton_of_dim_eq_zero {S : Set (PS σ)} (hi : IsIrreducible S)
   have hfin : S.Finite := by
     by_contra hinf
     obtain ⟨F, hFS, hF⟩ := Set.Infinite.exists_subset_card_eq hinf (⌈C⌉₊ + 1)
-    have h1 := (card_le_hilbertFn F).trans (hilbertFn_mono hFS F.card)
+    have h1 := (card_le_hilbertFn F).trans (S6b.hilbertFn_mono hFS F.card)
     have h2 := hC F.card
     rw [pow_zero, mul_one] at h2
     have h3 : (F.card : ℝ) ≤ C := (Nat.cast_le.mpr h1).trans h2
@@ -541,7 +505,7 @@ theorem dim_lt_of_ssubset {Y Y' : Set (PS σ)} (hY : IsClosed Y) (hY' : IsClosed
   have hsub' : zeroLocus S ⊆ Y' ∩ zeroLocus {p} :=
     fun x hx => ⟨hsub hx, fun q hq => by rw [Set.mem_singleton_iff.mp hq]; exact hx p hpS⟩
   have hnot : ¬Y' ⊆ zeroLocus {p} := fun h => hp (h hy'Y' p rfl)
-  exact (dim_mono hsub').trans_lt
+  exact (S6b.dim_mono hsub').trans_lt
     (dim_inter_lt' hY' hi hn hnot (hne.mono hsub'))
 
 end S7b

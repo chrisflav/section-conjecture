@@ -37,7 +37,7 @@ Proposed statement changes go through the coordinator.
 | P7 | S0 | **S0 done**: `wt/wip/proofs/S0/Embedded.lean` (current S0; API by P7, `exists_ratios_nsmul_subset` and `exists_degree_nsmul_le` proved) |
 | P8 | S3b | `exists_projectiveHeight_le` (target) **proved** in `wt/wip/proofs/S3b/WeilMachine.lean`; it also disproves the old `weilHeight_mul` (`Masser.not_forall_weilHeight_mul`) |
 | P9 | S6a | assigned |
-| P14 | S7a | partly done in `wt/wip/proofs/S7/Subgroups.lean`: `gaProd` is a real `ProjGroup` (all five `gaProdι_*` obligations proved); `eq_prod_of_infinite_fst` proved from one new lemma, `finite_fst_of_inter_eq_bot` (rigidity: no algebraic homomorphism `A → 𝔾_a`; still sorry). `dim_gaProd_prod` and `card_le_deg_gaProd_prod` proved directly (Hilbert function of a finite union of lines: `#T(ν+1-(#T-1)) ≤ H(ν) ≤ #T(ν+1)`, so dim 1, deg `#T`). Only the rigidity sorry remains; item 1 of it (Zariski continuity, translations) comes from `proofs.S7b.Translate` |
+| P14 | S7a | **done** (no sorry in the proof files): `wt/wip/proofs/S7/Subgroups.lean` (`gaProd` with all five obligations; `dim_gaProd_prod`, `card_le_deg_gaProd_prod` via Hilbert functions of finite unions of lines), `wt/wip/proofs/S7/Elimination.lean` (projective Nullstellensatz and main theorem of elimination, `Elim.isClosed_elim`, Mathlib only), `wt/wip/proofs/S7/Rigidity.lean` (`finite_fst_of_inter_eq_bot`: elimination along `ℙ¹ × ℙ^σ → ℙ¹`, translations at `∞`, dimension count; `eq_prod_of_infinite_fst`). Remaining `sorryAx` only through scaffold S6 `dim_inter_lt` and `hilbertFn_closure` (P9), used via `proofs.S7b` |
 | P17 | S8a (after verifying S7b/S8a) | assigned; S7b/S8a verified, changes applied (below) |
 | others | — | open |
 

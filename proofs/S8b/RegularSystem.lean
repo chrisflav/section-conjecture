@@ -125,12 +125,11 @@ theorem Ψ_mem_polyIn (Λ : QLaw E) (Ν : QNeg E) {v : σ → ℂ} (hv : ∀ k, 
 
 include hE hQ hHQ hKQ hsup hf hPa hPh he in
 /-- The forms attached to an algebraic point `b ∈ U` represent `f` where they are nonzero. -/
-theorem mk_Ψ {x₀ : E.G} (hx₀ : IsGeneric E alg x₀) (hgood : Good f P₀ x₀) {b : E.G}
-    (hb : InU P₀ b) {v : σ → ℂ} {hv : v ≠ 0} (hvb : PS.mk v hv = E.ι b) (ι' : Idx (qlaw hQ) (qneg hQ))
-    (x : E.G) (h : (fun i => eval (E.ι x).rep (Ψ (qlaw hQ) (qneg hQ) P₀ v ι' i)) ≠ 0) :
+theorem mk_Ψ (Λ : QLaw E) (Ν : QNeg E) {x₀ : E.G} (hx₀ : IsGeneric E alg x₀)
+    (hgood : Good f P₀ x₀) {b : E.G} (hb : InU P₀ b) {v : σ → ℂ} {hv : v ≠ 0}
+    (hvb : PS.mk v hv = E.ι b) (ι' : Idx Λ Ν) (x : E.G)
+    (h : (fun i => eval (E.ι x).rep (Ψ Λ Ν P₀ v ι' i)) ≠ 0) :
     PS.mk _ h = E.ι (f x : E.G) := by
-  set Λ := qlaw hQ
-  set Ν := qneg hQ
   obtain ⟨j, m, l, k, l', j''⟩ := ι'
   have e0 := eval_Ψ (P₀ := P₀) Λ Ν v (E.ι x).rep (j, m, l, k, l', j'')
   have h' := h
@@ -170,13 +169,11 @@ theorem exists_Ψ_ne {x₀ : E.G} (hgood : Good f P₀ x₀) (x : E.G) :
   obtain ⟨b, hb, hqb⟩ := exists_isAlgPt_ne hE hQ hqh hq0
   exact ⟨b, hb, hqU b hqb⟩
 
-theorem exists_Ψ_ne' (hG : ∀ z, InU P₀ z → Good f P₀ z) {b : E.G} {v : σ → ℂ} {hv : v ≠ 0}
-    (hvb : PS.mk v hv = E.ι b) (hb : InU P₀ b) {x : E.G} (hxb : InU P₀ (x + b)) :
-    ∃ ι' : Idx (qlaw hQ) (qneg hQ),
-      (fun i => eval (E.ι x).rep (Ψ (qlaw hQ) (qneg hQ) P₀ v ι' i)) ≠ 0 := by
+theorem exists_Ψ_ne' (Λ : QLaw E) (Ν : QNeg E) (hG : ∀ z, InU P₀ z → Good f P₀ z) {b : E.G}
+    {v : σ → ℂ} {hv : v ≠ 0} (hvb : PS.mk v hv = E.ι b) (hb : InU P₀ b) {x : E.G}
+    (hxb : InU P₀ (x + b)) :
+    ∃ ι' : Idx Λ Ν, (fun i => eval (E.ι x).rep (Ψ Λ Ν P₀ v ι' i)) ≠ 0 := by
   classical
-  set Λ := qlaw hQ
-  set Ν := qneg hQ
   obtain ⟨j, hj⟩ := Λ.exists_vec_ne (PS.mk_rep (E.ι x)) hvb
   obtain ⟨m, hm⟩ := Function.ne_iff.mp hj
   have hxb' := Λ.mk_vec (PS.mk_rep (E.ι x)) hvb j hj
@@ -216,8 +213,8 @@ theorem isAlgHom_projection (E : ProjGroup σ) (hE : E.IsAbelian) (hQ : E.IsDefi
   have hgood : Good f P₀ x₀ := ⟨hne, hmk⟩
   have hG : ∀ z, InU P₀ z → Good f P₀ z := fun z hz =>
     good_of_inU hE hQ hHc hHi hKc hKi hHQ hKQ hsup hf hPa hPh he hx₀ hgood hz
-  set Λ := qlaw hQ
-  set Ν := qneg hQ
+  obtain ⟨Λ⟩ : Nonempty (QLaw E) := ⟨qlaw hQ⟩
+  obtain ⟨Ν⟩ : Nonempty (QNeg E) := ⟨qneg hQ⟩
   set B := {b : E.G // PS.IsAlgPt (E.ι b) ∧ InU P₀ b}
   choose v hv hva hvb using fun b : B => b.2.1
   letI := S7b.zariski E
@@ -244,9 +241,9 @@ theorem isAlgHom_projection (E : ProjGroup σ) (hE : E.IsAbelian) (hQ : E.IsDefi
   · exact mem_algebraicClosure_iff.mp (mem_polyIn.mp
       (Ψ_mem_polyIn hPa Λ Ν (fun k => mem_algebraicClosure_iff.mpr (hva p.1.1 k)) p.2 i) m)
   · obtain ⟨b, hbT, hxb⟩ := Set.mem_iUnion₂.mp (hT (Set.mem_univ x))
-    obtain ⟨ι', hι'⟩ := exists_Ψ_ne' hQ hPh hG (hvb b) b.2.2 hxb
+    obtain ⟨ι', hι'⟩ := exists_Ψ_ne' hPh Λ Ν hG (hvb b) b.2.2 hxb
     exact ⟨⟨⟨b, hbT⟩, ι'⟩, hι'⟩
-  · exact mk_Ψ hE hQ hHc hHi hKc hKi hHQ hKQ hsup hf hPa hPh he hx₀ hgood (p.1.1.2.2)
+  · exact mk_Ψ hE hQ hHc hHi hKc hKi hHQ hKQ hsup hf hPa hPh he Λ Ν hx₀ hgood (p.1.1.2.2)
       (hvb p.1.1) p.2 x h
 
 end

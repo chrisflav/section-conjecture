@@ -3,7 +3,7 @@ import assembled.S7.Philippon.Hilbert
 /-!
 # S7b. Components of closed subsets of `E.G`
 
-* `PS σ` is a Noetherian space (`instNoetherianSpacePS`), hence so is `E.G` with the
+* `PS σ` is a Noetherian space (`S6b.instNoetherianSpace`), hence so is `E.G` with the
   Zariski topology (`noetherianSpace_zariski`).
 * `IsCompIn K W`: `K` is an irreducible component (maximal irreducible subset) of `W`.
   For `W` closed in a Noetherian space the components are closed, finite in number,
@@ -25,39 +25,6 @@ noncomputable section
 namespace S7b
 
 variable {σ : Type} [Fintype σ]
-
-/-! ## Noetherianity -/
-
-/-- The forms vanishing on `Z`. -/
-def formsVanishing (Z : Set (PS σ)) : Set (MvPolynomial σ ℂ) :=
-  {p | (∃ n, p.IsHomogeneous n) ∧ ∀ x ∈ Z, eval x.rep p = 0}
-
-omit [Fintype σ] in
-theorem zeroLocus_formsVanishing {Z : Set (PS σ)} (hZ : IsClosed Z) :
-    PS.zeroLocus (formsVanishing Z) = Z := by
-  obtain ⟨S, hS, rfl⟩ := PS.isClosed_iff.mp hZ
-  exact subset_antisymm (PS.zeroLocus_anti fun p hp => ⟨hS p hp, fun x hx => hx p hp⟩)
-    fun x hx p hp => hp.2 x hx
-
-instance instNoetherianSpacePS : NoetherianSpace (PS σ) := by
-  apply ((noetherianSpace_TFAE (PS σ)).out 1 2).mpr
-  let f : Closeds (PS σ) → Ideal (MvPolynomial σ ℂ) :=
-    fun Z => Ideal.span (formsVanishing (Z : Set (PS σ)))
-  have hf : ∀ Z₁ Z₂ : Closeds (PS σ), Z₁ < Z₂ → f Z₂ < f Z₁ := by
-    intro Z₁ Z₂ h
-    refine lt_of_le_of_ne
-      (Ideal.span_mono fun p hp => ⟨hp.1, fun x hx => hp.2 x (h.le hx)⟩) fun heq => ?_
-    apply h.not_ge
-    intro x hx
-    change x ∈ (Z₁ : Set (PS σ))
-    rw [← zeroLocus_formsVanishing Z₁.isClosed]
-    intro p hp
-    have hp' : p ∈ f Z₂ := heq ▸ Ideal.subset_span hp
-    have : f Z₂ ≤ RingHom.ker (eval x.rep) := Ideal.span_le.mpr fun q hq => hq.2 x hx
-    exact this hp'
-  have hwf : WellFounded (fun a b : Closeds (PS σ) => a < b) :=
-    Subrelation.wf (fun {a b} h => hf a b h) (InvImage.wf f wellFounded_gt)
-  exact hwf
 
 /-! ## Components in a topological space -/
 
@@ -233,7 +200,7 @@ theorem exists_compIn_dim_eq {W : Set E.G} (hW : IsClosed W) (hne : W.Nonempty) 
   classical
   by_contra! h
   have hlt : ∀ K, IsCompIn K W → PS.dim (E.ι '' K) < PS.dim (E.ι '' W) := fun K hK =>
-    lt_of_le_of_ne (dim_mono (Set.image_mono hK.1)) (h K hK)
+    lt_of_le_of_ne (S6b.dim_mono (Set.image_mono hK.1)) (h K hK)
   obtain ⟨x, hx⟩ := hne
   obtain ⟨K₀, -, hK₀⟩ := exists_compIn_mem hW hx
   have hpos := hlt K₀ hK₀
@@ -242,7 +209,7 @@ theorem exists_compIn_dim_eq {W : Set E.G} (hW : IsClosed W) (hne : W.Nonempty) 
     rintro _ ⟨y, hy, rfl⟩
     obtain ⟨K, hyK, hK⟩ := exists_compIn_mem hW hy
     exact Set.mem_iUnion₂.mpr ⟨K, (finite_setOf_compIn hW).mem_toFinset.mpr hK, y, hyK, rfl⟩
-  have := (dim_mono hcov).trans (dim_biUnion_le F (fun K => E.ι '' K)
+  have := (S6b.dim_mono hcov).trans (dim_biUnion_le F (fun K => E.ι '' K)
     (e := PS.dim (E.ι '' W) - 1) fun K hK =>
       Nat.le_pred_of_lt (hlt K ((finite_setOf_compIn hW).mem_toFinset.mp hK)))
   omega

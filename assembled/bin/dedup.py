@@ -17,6 +17,8 @@ S5_IDEAL = ['vanishingIdeal', 'mem_vanishing', 'mem_vanishingIdeal_of_isHomogene
             'eval_eq_zero_of_mul', 'isPrime_vanishingIdeal']
 S5_DROP = S5_IDEAL + ['eval_eq_zero_of_mem']
 
+S6B = ['hilbertFn_mono', 'hilbertFn_empty', 'hilbertFn_union_le', 'dim_mono', 'deg_nonneg']
+
 # (module, declarations to drop)
 DROP = [
     ('S7/Subgroups', [n + "'" for n in S0_SCALING] +
@@ -25,7 +27,7 @@ DROP = [
     ('S8/Core/Points', ['eval_mul_of_isWeightedHomogeneous', 'bipow', 'eval_sumElim_smul',
                         'rep_ne_zero', 'mk_eq_mk_iff', 'exists_rep_eq_smul']),
     ('S5/Coordinates/Ideal', S5_DROP),
-    ('S7/Philippon/Hilbert', ['mem_vanishing', 'vanishing_anti']),
+    ('S7/Philippon/Hilbert', ['mem_vanishing', 'vanishing_anti'] + S6B),
     ('S9/Bridge/Model', ["eval_smul_of_isHomogeneous'", 'ps_mk_eq_mk_iff', 'ps_mk_rep',
                          'ps_rep_ne_zero', 'ps_exists_rep_eq_smul', 'ps_eval_rep_eq_zero_iff',
                          'ps_isOpen', 'ps_isClosed_zeroLocus']),
@@ -56,6 +58,7 @@ RENAME += [(['S5/Coordinates/Ideal', 'S5/Coordinates/Coords'], n, 'PS.' + n, ['S
 RENAME += [(['S5/Coordinates/Ideal', 'S5/Coordinates/Coords'], 'eval_eq_zero_of_mem',
             'PS.eval_eq_zero_of_mem_vanishingIdeal', ['S5b.'])]
 RENAME += [(S7, n, 'PS.' + n, ['S7b.', 'PS.']) for n in ['mem_vanishing', 'vanishing_anti']]
+RENAME += [(S7, n, 'S6b.' + n, ['S7b.', 'S6b.']) for n in S6B]
 RENAME += [(S9, old, new, []) for old, new in [
     ("eval_smul_of_isHomogeneous'", 'eval_smul_of_isHomogeneous'),
     ('ps_mk_eq_mk_iff', 'PS.mk_eq_mk_iff'), ('ps_mk_rep', 'PS.mk_rep'),

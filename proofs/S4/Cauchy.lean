@@ -110,12 +110,11 @@ theorem norm_cauchyCoeff_le {ρ : ℝ} (hρ : 0 < ρ) {F : (Fin m → ℂ) → �
         F (torusMap (0 : Fin m → ℂ) (fun _ ↦ ρ) θ)‖ ≤ (∏ i, (ρ ^ (d i + 1))⁻¹) * M := by
     intro θ
     rw [norm_smul, norm_prod]
-    gcongr
-    · exact Finset.prod_nonneg fun i _ => inv_nonneg.mpr (pow_nonneg hρ.le _)
-    · exact le_of_eq (Finset.prod_congr rfl fun i _ => by
-        rw [norm_inv, norm_pow, norm_torusMap_apply hρ])
-    · exact hM _ (norm_torusMap hρ θ)
-  have h := norm_torusIntegral_le_of_norm_le_const hbound
+    rw [Finset.prod_congr rfl fun i _ => by rw [norm_inv, norm_pow, norm_torusMap_apply hρ]]
+    exact mul_le_mul_of_nonneg_left (hM _ (norm_torusMap hρ θ))
+      (Finset.prod_nonneg fun i _ => inv_nonneg.mpr (pow_nonneg hρ.le _))
+  have h := norm_torusIntegral_le_of_norm_le_const
+    (f := fun ζ => (∏ i, (ζ i ^ (d i + 1))⁻¹) • F ζ) (c := 0) (R := fun _ ↦ ρ) hbound
   rw [cauchyCoeff, norm_smul, norm_pow, norm_inv]
   have h2π : ‖2 * ↑Real.pi * Complex.I‖ = 2 * Real.pi := by
     simp [abs_of_pos Real.pi_pos]
@@ -152,7 +151,7 @@ theorem norm_le_of_cauchyCoeff_eq_zero {ρ : ℝ} (hρ : 0 < ρ) {F : (Fin m →
     rw [h2] at this
     exact Complex.hasSum_ofReal.mp (by simpa using this)
   have hgeo' := hgeo.mul_left (M / 2 ^ T)
-  refine hsum.norm_le_of_bounded hgeo' fun d => ?_
+  refine (hsum.norm_le_of_bounded hgeo' fun d => ?_).trans_eq (by ring)
   by_cases hd : ∀ i, d i < T
   · rw [h0 d hd, zero_mul, norm_zero]
     positivity

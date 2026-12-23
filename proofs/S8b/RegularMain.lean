@@ -56,9 +56,8 @@ theorem mk_eq_mk_iff_cross {u w : τ → ℂ} (hu : u ≠ 0) (hw : w ≠ 0) :
     refine ⟨Units.mk0 (u l / w l) (div_ne_zero hul hl), ?_⟩
     funext i
     simp only [Pi.smul_apply, Units.smul_def, Units.val_mk0, smul_eq_mul]
-    field_simp
-    rw [mul_comm]
-    exact (h i l).symm.trans (mul_comm _ _) |>.symm.trans (by ring)
+    rw [div_mul_eq_mul_div, div_eq_iff hl]
+    exact (h i l).symm
 
 /-- A vector proportional to the representative of `mk v`. -/
 theorem rep_mk_eq_smul {v : τ → ℂ} (hv : v ≠ 0) : ∃ t : ℂ, t ≠ 0 ∧ (PS.mk v hv).rep = t • v := by
@@ -149,7 +148,7 @@ def Good (x : E.G) : Prop :=
 
 variable (P₀) in
 /-- `x` lies in the domain `P₀ ≠ 0`. -/
-def InU (x : E.G) : Prop := ev P₀ (E.ι x).rep ≠ 0
+abbrev InU (x : E.G) : Prop := ev P₀ (E.ι x).rep ≠ 0
 
 /-- Representation at any representative. -/
 theorem ev_mk {x : E.G} {v : σ → ℂ} {hv : v ≠ 0} (hx : PS.mk v hv = E.ι x)
@@ -222,7 +221,7 @@ theorem add_of_isGeneric {x₀ : E.G} (hx₀ : IsGeneric E alg x₀) (hgood : Go
     {y : E.G} (hy : IsGeneric E alg y) {x : E.G} (hx : InU P₀ x) (hxy : InU P₀ (x + y))
     {h₁ : E.G} (hh₁ : E.ι h₁ = PS.mk _ hx) : PS.mk _ hxy = E.ι (h₁ + (f y : E.G)) := by
   classical
-  set Λ := qlaw hQ
+  obtain ⟨Λ⟩ : Nonempty (QLaw E) := ⟨qlaw hQ⟩
   set cy := (E.ι y).rep
   set cb := (E.ι (f y : E.G)).rep
   -- the forms `α_j = P₀(x + y)` and `β_j = P₀(x) + f y`
@@ -238,12 +237,10 @@ theorem add_of_isGeneric {x₀ : E.G} (hx₀ : IsGeneric E alg x₀) (hgood : Go
     rfl
   -- at a point of `U ∩ (U - y)`, with `h ∈ H` represented by `P₀`, the vectors represent
   -- `x + y` (through `P₀`) and `h + f y`
-  have hrep : ∀ x', InU P₀ x' → InU P₀ (x' + y) → ∀ h, E.ι h = PS.mk _ (show
-      ev P₀ (E.ι x').rep ≠ 0 from ‹_›) → ∀ j j', Λ.vec j (E.ι x').rep cy ≠ 0 →
-      Λ.vec j' (ev P₀ (E.ι x').rep) cb ≠ 0 →
+  have hrep : ∀ x' (hU : InU P₀ x') (hU' : InU P₀ (x' + y)) h, E.ι h = PS.mk _ hU →
+      ∀ j j', Λ.vec j (E.ι x').rep cy ≠ 0 → Λ.vec j' (ev P₀ (E.ι x').rep) cb ≠ 0 →
       ∃ (hα' : ev (α j) (E.ι x').rep ≠ 0) (hβ' : ev (β j') (E.ι x').rep ≠ 0),
-        PS.mk _ hα' = PS.mk _ (show ev P₀ (E.ι (x' + y)).rep ≠ 0 from ‹_›) ∧
-        PS.mk _ hβ' = E.ι (h + (f y : E.G)) := by
+        PS.mk _ hα' = PS.mk _ hU' ∧ PS.mk _ hβ' = E.ι (h + (f y : E.G)) := by
     intro x' hU hU' h hh j j' hj hj'
     have hxy' := Λ.mk_vec (PS.mk_rep (E.ι x')) (PS.mk_rep (E.ι y)) j hj
     obtain ⟨hev, hmk⟩ := ev_mk hPh hxy' hU'
@@ -337,7 +334,7 @@ theorem exists_form_inU_add {x₀ : E.G} (hx₀ : InU P₀ x₀) (x : E.G) :
     ∃ (q : MvPolynomial σ ℂ) (d : ℕ), q.IsHomogeneous d ∧ (∃ y₀, eval (E.ι y₀).rep q ≠ 0) ∧
       ∀ y, eval (E.ι y).rep q ≠ 0 → InU P₀ y ∧ InU P₀ (x + y) := by
   classical
-  set Λ := qlaw hQ
+  obtain ⟨Λ⟩ : Nonempty (QLaw E) := ⟨qlaw hQ⟩
   set cx := (E.ι x).rep
   -- a point `y₀` with `y₀, y₀ + x ∈ U`
   have hex : ∃ y₀, InU P₀ y₀ ∧ InU P₀ (y₀ + x) := by
