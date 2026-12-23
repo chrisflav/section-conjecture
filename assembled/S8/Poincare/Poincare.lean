@@ -1,4 +1,5 @@
 import assembled.S8.Poincare.Decomp
+import assembled.S8.Poincare.Regular.System
 
 /-!
 # S8b. Poincaré reducibility for embedded abelian varieties

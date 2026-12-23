@@ -535,7 +535,13 @@ theorem eval_ne_zero {σ : Type} {L : A.sch.left.Line} {s : σ → A.sch.left.Ra
   rw [Scheme.pt.eval_def]
   exact (hi.map (AV.schemePt y).evalOs).ne_zero
 
-variable [FiniteDimensional ℚ F]
+end AbVarHeights
+
+section AbVarHeightsFinite
+
+open Scheme LineBundle PSpace
+
+variable [FiniteDimensional ℚ F] (A : AbVar F)
 
 instance : Algebra.IsAlgebraic ℚ F̄ := Algebra.IsAlgebraic.trans ℚ F F̄
 
@@ -614,6 +620,6 @@ theorem exists_abs_weilHeight_sub_le {σ τ : Type} [Finite σ] [Finite τ]
   · linarith [h₂ y, le_max_right C₁ C₂]
   · linarith [h₁ y, le_max_left C₁ C₂]
 
-end AbVarHeights
+end AbVarHeightsFinite
 
 end Masser

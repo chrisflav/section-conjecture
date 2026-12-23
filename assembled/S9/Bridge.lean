@@ -1,4 +1,5 @@
 import assembled.S9.Bridge.Assembly
+import OAI.NumberTheory.ShaAV.Statement.Points
 
 /-!
 # S9a, M7: heights, degrees and `exists_embedded`
@@ -136,7 +137,7 @@ variable [FiniteDimensional ℚ F] {A : AbVar F} {σ : Type} [Finite σ] {L : A.
 /-- The quadratic part of the Néron–Tate height is quadratic: `q(m y) = m² q(y)`. -/
 theorem neronTate_nsmul (hs : L.Generates s) (y : A.Point F̄) (m : ℕ) :
     AV.neronTate s (A.map F̄.val (m • y)) = (m : ℝ) ^ 2 * AV.neronTate s (A.map F̄.val y) := by
-  have h0 : AV.neronTate s (A.map F̄.val 0) = 0 := by
+  have h0 : AV.neronTate s (0 : A.Point ℂ_[p]) = 0 := by
     have := neronTate_parallelogram A hs 0 0
     simp only [map_zero, add_zero, sub_zero] at this
     linarith
@@ -154,6 +155,47 @@ theorem neronTate_nsmul (hs : L.Generates s) (y : A.Point F̄) (m : ℕ) :
       rw [e1, e2, ih n (by omega), ih (n + 1) (by omega)] at h
       push_cast at h ⊢
       linear_combination h
+
+end Bridge
+
+namespace Bridge
+
+variable [FiniteDimensional ℚ F] {A : AbVar F} {σ : Type} [Fintype σ] {s : σ → A.sch.left.Raw}
+
+/-- The last step of `masser`: from the lower bound for `q` on the embedded group to the
+lower bound for the Néron–Tate height of a nontorsion `K`-point. -/
+theorem le_neronTate_of_embedded (E : ProjGroup σ) (φ : A.Point F̄ →+ E.G)
+    (hφ : Function.Injective φ) (q : E.G → ℝ)
+    (hq : ∀ y, q (φ y) = AV.neronTate s (A.map F̄.val y))
+    (halg : ∀ P : E.G, PS.IsAlgPt (E.ι P) ↔ ∃ y, φ y = P)
+    (hdeg : ∀ (K : IntermediateField F ℂ_[p]) [FiniteDimensional F K] (hK : K ≤ F̄)
+      (y : A.Point K), PS.degree (E.ι (φ (A.map (IntermediateField.inclusion hK) y))) ≤
+        Module.finrank ℚ F * Module.finrank F K)
+    {c : ℝ} {κ : ℕ} (hmain : ∀ D : ℕ, 1 ≤ D → ∀ P : E.G, PS.IsAlgPt (E.ι P) →
+      PS.degree (E.ι P) ≤ D → ¬IsOfFinAddOrder P → c / (D : ℝ) ^ κ ≤ q P)
+    (K : IntermediateField F ℂ_[p]) [FiniteDimensional F K] (y : A.Point K)
+    (hy : ¬IsOfFinAddOrder y) :
+    c / (Module.finrank ℚ F : ℝ) ^ κ / (Module.finrank F K : ℝ) ^ κ ≤
+      AV.neronTate s (A.map K.val y) := by
+  have hK : K ≤ F̄ := fun x hx => mem_algebraicClosure_iff.mpr
+    (IntermediateField.isAlgebraic_iff.mp (Algebra.IsAlgebraic.isAlgebraic (⟨x, hx⟩ : K)))
+  have hy' : ¬IsOfFinAddOrder (φ (A.map (IntermediateField.inclusion hK) y)) := by
+    rw [← addOrderOf_pos_iff, addOrderOf_injective φ hφ,
+      addOrderOf_injective _ (A.map_injective (IntermediateField.inclusion hK)),
+      addOrderOf_pos_iff]
+    exact hy
+  have hD : 1 ≤ Module.finrank ℚ F * Module.finrank F K :=
+    Nat.mul_pos Module.finrank_pos Module.finrank_pos
+  have h := hmain _ hD _ ((halg _).2 ⟨_, rfl⟩) (hdeg K hK y) hy'
+  have e : A.map F̄.val (A.map (IntermediateField.inclusion hK) y) = A.map K.val y := by
+    rw [← A.map_comp]
+    exact congrArg (fun f => A.map f y) (AlgHom.ext fun _ => rfl)
+  rw [hq, e] at h
+  calc c / (Module.finrank ℚ F : ℝ) ^ κ / (Module.finrank F K : ℝ) ^ κ
+      = c / ((Module.finrank ℚ F * Module.finrank F K : ℕ) : ℝ) ^ κ := by
+        push_cast
+        rw [mul_pow, div_div]
+    _ ≤ _ := h
 
 end Bridge
 
@@ -184,28 +226,8 @@ theorem masser [FiniteDimensional ℚ F] (A : AbVar F) {σ : Type} [Finite σ]
       have h2 := AV.weilHeight_nonneg s (-A.map F̄.val y)
       linarith)
   have hF : (0 : ℝ) < Module.finrank ℚ F := by exact_mod_cast Module.finrank_pos
-  refine ⟨c / (Module.finrank ℚ F : ℝ) ^ κ, by positivity, κ, fun K _ y hy => ?_⟩
-  have hK : K ≤ F̄ := fun x hx => mem_algebraicClosure_iff.mpr
-    (IntermediateField.isAlgebraic_iff.mp (Algebra.IsAlgebraic.isAlgebraic (⟨x, hx⟩ : K)))
-  set y' := A.map (IntermediateField.inclusion hK) y
-  have hy' : ¬IsOfFinAddOrder (φ y') := fun h => hy <| by
-    obtain ⟨n, hn, h⟩ := isOfFinAddOrder_iff_nsmul_eq_zero.mp h
-    refine isOfFinAddOrder_iff_nsmul_eq_zero.mpr ⟨n, hn, A.map_injective
-      (IntermediateField.inclusion hK) ?_⟩
-    rw [map_nsmul, map_zero]
-    exact hφ (by rw [map_nsmul, h, map_zero])
-  have hD : 1 ≤ Module.finrank ℚ F * Module.finrank F K :=
-    Nat.mul_pos Module.finrank_pos Module.finrank_pos
-  have h := hmain _ hD (φ y') ((halg _).2 ⟨y', rfl⟩) (hdeg K hK y) hy'
-  have e : A.map F̄.val y' = A.map K.val y := by
-    rw [← A.map_comp]
-    exact congrArg (fun f => A.map f y) (AlgHom.ext fun _ => rfl)
-  rw [hq, e] at h
-  calc c / (Module.finrank ℚ F : ℝ) ^ κ / (Module.finrank F K : ℝ) ^ κ
-      = c / ((Module.finrank ℚ F * Module.finrank F K : ℕ) : ℝ) ^ κ := by
-        push_cast
-        rw [mul_pow, div_div]
-    _ ≤ _ := h
+  exact ⟨c / (Module.finrank ℚ F : ℝ) ^ κ, by positivity, κ, fun K _ y hy =>
+    le_neronTate_of_embedded E φ hφ q hq halg hdeg hmain K y hy⟩
 
 end Masser
 

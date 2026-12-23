@@ -50,7 +50,19 @@ def main():
     with open(A + '/check/ScaffoldSigs.lean', 'w') as f:
         f.write(''.join('import masser.Scaffold.%s\n' % m for m in mods) + '\n' + body)
     with open(A + '/check/AssembledSigs.lean', 'w') as f:
-        f.write(''.join('import assembled.%s\n' % m for m in mods) + '\n' + body)
+        # `Uniformization.g_eq` is declared after its proof, in `assembled.S4.GEq`
+        f.write(''.join('import assembled.%s\n' % m for m in mods + ['S4.GEq']) + '\n' + body)
 
 
 main()
+
+
+def axioms():
+    lines = open(A + '/check/AssembledSigs.lean').read().split('\n')
+    imps = [l for l in lines if l.startswith('import')]
+    names = [l.split('@')[1] for l in lines if l.startswith('#check @')]
+    with open(A + '/check/Axioms.lean', 'w') as f:
+        f.write('\n'.join(imps) + '\n\n' + '\n'.join('#print axioms ' + n for n in names) + '\n')
+
+
+axioms()

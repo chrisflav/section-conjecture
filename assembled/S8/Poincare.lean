@@ -31,6 +31,21 @@ theorem poincare (E : ProjGroup σ) (hE : E.IsAbelian) (hQ : E.IsDefinedOverQbar
         E.IsAlgHom (E.restrict (B i) (hc i) (hi i)) d (f i) :=
   S8b.poincare E hE hQ
 
+/-- Regularity of the Poincaré projections: for abelian subvarieties `H, K` with `H + K = E`
+and `H ∩ K` finite, a homomorphism `f : E → H` with `f (h + k) = n h` is algebraic. Suggested
+proof: the graph of `f` modulo `H ∩ K` maps bijectively onto `E`; in characteristic `0` its
+function field is that of `E`, so `f` is rational, and translates make it a complete
+system. -/
+theorem isAlgHom_projection (E : ProjGroup σ) (hE : E.IsAbelian) (hQ : E.IsDefinedOverQbar)
+    (H K : AddSubgroup E.G) (hHc : IsClosed (E.ι '' H)) (hHi : IsIrreducible (E.ι '' H))
+    (hKc : IsClosed (E.ι '' K)) (hKi : IsIrreducible (E.ι '' K))
+    (hHQ : (E.restrict H hHc hHi).IsDefinedOverQbar)
+    (hKQ : (E.restrict K hKc hKi).IsDefinedOverQbar)
+    (hsup : H ⊔ K = ⊤) (hinf : Finite ↥(H ⊓ K)) (n : ℕ) (hn : 0 < n) (f : E.G →+ H)
+    (hf : ∀ h ∈ H, ∀ k ∈ K, (f (h + k) : E.G) = n • h) :
+    ∃ d : ℕ, E.IsAlgHom (E.restrict H hHc hHi) d f :=
+  S8b.isAlgHom_projection E hE hQ H K hHc hHi hKc hKi hHQ hKQ hsup hinf n hn f hf
+
 theorem exists_height_map_le {τ : Type} [Fintype τ] (E : ProjGroup σ) (E' : ProjGroup τ)
     (d : ℕ) (f : E.G →+ E'.G) (hf : E.IsAlgHom E' d f) :
     ∃ C : ℝ, 0 < C ∧ ∀ x : E.G, PS.IsAlgPt (E.ι x) →

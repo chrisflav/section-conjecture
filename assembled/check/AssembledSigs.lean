@@ -24,6 +24,7 @@ import assembled.S8.General
 import assembled.S8.Poincare
 import assembled.S9.Bridge
 import assembled.S9.Final
+import assembled.S4.GEq
 
 #check @Masser.PS
 #print Masser.PS

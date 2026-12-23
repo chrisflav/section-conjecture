@@ -60,6 +60,12 @@ FILES = {
     P + '/S8b/Defined.lean': 'S8/Poincare/Defined',
     P + '/S8b/Decomp.lean': 'S8/Poincare/Decomp',
     P + '/S8b/Poincare.lean': 'S8/Poincare/Poincare',
+    P + '/S8b/RegularGalois.lean': 'S8/Poincare/Regular/Galois',
+    P + '/S8b/RegularRational.lean': 'S8/Poincare/Regular/Rational',
+    P + '/S8b/RegularGeneric.lean': 'S8/Poincare/Regular/Generic',
+    P + '/S8b/RegularDense.lean': 'S8/Poincare/Regular/Dense',
+    P + '/S8b/RegularMain.lean': 'S8/Poincare/Regular/Main',
+    P + '/S8b/RegularSystem.lean': 'S8/Poincare/Regular/System',
     P + '/S8c/Embedded.lean': 'S8/General/Embedded',
     S + '/S9/Final.lean': 'S9/Final',
 }
@@ -93,6 +99,7 @@ OVERRIDE = {
     'S8/Core/Reduce': {'masser.Scaffold.S8.Core': 'S7/Special'},
     'S8/Poincare/Restrict': {'masser.Scaffold.S8.Poincare': 'S8/Poincare/Defs'},
     'S8/Poincare/Poincare': {'masser.Scaffold.S8.Poincare': 'S8/Poincare/Defs'},
+    'S8/Poincare/Regular/Galois': {'masser.Scaffold.S8.Poincare': 'S8/Poincare/Defs'},
 }
 
 
