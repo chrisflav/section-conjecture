@@ -158,7 +158,8 @@ theorem pv_property (x : CPt A) : A.sch.hom.pt (pv x) = s₀ F := x.property
 theorem pv_injective : Function.Injective (pv (A := A)) := fun _ _ h => AGp.pt.ext h
 
 /-- A complex point from a point of `A` over `s₀`. -/
-noncomputable def ofPv (z : A.sch.left.pt ℂ) (hz : A.sch.hom.pt z = s₀ F) : CPt A := (model A).mkPt z hz
+noncomputable def ofPv (z : A.sch.left.pt ℂ) (hz : A.sch.hom.pt z = s₀ F) : CPt A :=
+  (model A).mkPt z hz
 
 theorem pv_ofPv (z : A.sch.left.pt ℂ) (hz : A.sch.hom.pt z = s₀ F) : pv (ofPv z hz) = z := rfl
 

@@ -75,6 +75,7 @@ theorem degree_embedPt_toC_le (hs : L.Generates s) (K : IntermediateField F ℂ_
     PS.degree (embedPt hs (toC (A.map (IntermediateField.inclusion hK) y))) ≤
       Module.finrank ℚ F * Module.finrank F K := by
   have : FiniteDimensional ℚ K := Module.Finite.trans F K
+  have : Module.Free F K := Module.Free.of_divisionRing F K
   rw [Module.finrank_mul_finrank ℚ F K]
   refine degree_embedPt_le hs _ ((embed F).comp (IntermediateField.inclusion hK).toRingHom)
     (fun i => (AV.schemePt y).eval (s i)) ?_
