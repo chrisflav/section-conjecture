@@ -23,19 +23,23 @@ namespace Masser.S8a
 
 noncomputable section
 
-variable {κ : Type} [Fintype κ]
+variable {κ : Type} [Fintype κ] [DecidableEq κ]
 
+omit [DecidableEq κ] in
 /-- The exponent vector of a box index. -/
 def mono {L' : ℕ} (j : κ → Fin (L' + 1)) : κ →₀ ℕ :=
   Finsupp.equivFunOnFinite.symm fun k => (j k : ℕ)
 
+omit [DecidableEq κ] in
 theorem mono_apply {L' : ℕ} (j : κ → Fin (L' + 1)) (k : κ) : mono j k = j k := rfl
 
+omit [DecidableEq κ] in
 theorem mono_injective {L' : ℕ} : Function.Injective (mono (κ := κ) (L' := L')) := by
   intro j j' h
   funext k
   exact Fin.ext (by simpa [mono_apply] using DFunLike.congr_fun h k)
 
+omit [DecidableEq κ] in
 theorem degree_mono_le {L' : ℕ} (j : κ → Fin (L' + 1)) :
     (mono j).degree ≤ Fintype.card κ * L' := by
   rw [Finsupp.degree_eq_sum]
@@ -50,10 +54,11 @@ def boxPoly {L' : ℕ} (x : (κ → Fin (L' + 1)) → ℤ) : MvPolynomial κ ℤ
 theorem coeff_boxPoly {L' : ℕ} (x : (κ → Fin (L' + 1)) → ℤ) (j : κ → Fin (L' + 1)) :
     (boxPoly x).coeff (mono j) = x j := by
   classical
-  rw [boxPoly, MvPolynomial.coeff_sum, Finset.sum_eq_single j]
+  simp only [boxPoly, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
+  rw [Finset.sum_eq_single j]
   · simp
   · intro j' _ hj'
-    rw [coeff_monomial, if_neg fun h => hj' (mono_injective h)]
+    exact ite_eq_right_iff.mpr fun h => absurd (mono_injective h) hj'
   · simp
 
 theorem coeff_boxPoly_of_not {L' : ℕ} (x : (κ → Fin (L' + 1)) → ℤ) {m : κ →₀ ℕ}
@@ -62,7 +67,7 @@ theorem coeff_boxPoly_of_not {L' : ℕ} (x : (κ → Fin (L' + 1)) → ℤ) {m :
   rw [boxPoly, coeff_sum]
   exact Finset.sum_eq_zero fun j _ => by rw [coeff_monomial, if_neg (hm j)]
 
-theorem abs_coeff_boxPoly_le {L' : ℕ} (x : (κ → Fin (L' + 1)) → ℤ) {X : ℝ} (hX : 0 ≤ X)
+theorem abs_coeff_boxPoly_le {L' : ℕ} (x : (κ → Fin (L' + 1)) → ℤ) {X : ℝ}
     (hx : ∀ j, |(x j : ℝ)| ≤ exp X) (m : κ →₀ ℕ) :
     ‖(boxPoly x).coeff m‖ ≤ exp X := by
   by_cases h : ∃ j : κ → Fin (L' + 1), mono j = m
@@ -78,11 +83,12 @@ theorem boxPoly_ne_zero {L' : ℕ} {x : (κ → Fin (L' + 1)) → ℤ} (hx : x �
   obtain ⟨j, hj⟩ := Function.ne_iff.mp hx
   intro h
   apply hj
-  rw [← coeff_boxPoly x j, h, MvPolynomial.coeff_zero]
+  rw [← coeff_boxPoly x j, h]
+  simp
 
 theorem totalDegree_boxPoly_le {L' : ℕ} (x : (κ → Fin (L' + 1)) → ℤ) :
     (boxPoly x).totalDegree ≤ Fintype.card κ * L' := by
-  refine (totalDegree_finset_sum _ _).trans (Finset.sup_le fun j _ => ?_)
+  refine (totalDegree_finsetSum _ _).trans (Finset.sup_le fun j _ => ?_)
   refine (totalDegree_monomial_le _ _).trans ?_
   exact degree_mono_le j
 
@@ -93,7 +99,7 @@ theorem aeval_boxPoly {L' : ℕ} (x : (κ → Fin (L' + 1)) → ℤ) (y : κ →
   rw [aeval_monomial, Finsupp.prod_fintype _ _ (fun _ => pow_zero _)]
   simp [mono_apply, mul_comm]
 
-/-- Masser's Lemma 12 with one copy. -/
+/-- Masser's Lemma 12 with one copy: integer coefficients `x j` of the box monomials. -/
 theorem exists_auxPoly :
     ∃ C : ℝ, 0 < C ∧ ∀ (g L' S₀ d : ℕ) (H : ℝ) (F : IntermediateField ℚ ℂ)
       [FiniteDimensional ℚ F] (y : ℕ → Option (Fin g) → ℂ),
@@ -101,17 +107,16 @@ theorem exists_auxPoly :
       (∀ s, 1 ≤ s → s ≤ S₀ → ∀ k, y s k ∈ F) →
       (∀ s, 1 ≤ s → s ≤ S₀ → affineHeight (y s) ≤ H) →
       4 * d * S₀ ≤ (L' + 1) ^ (g + 1) →
-      ∃ P₀ : MvPolynomial (Option (Fin g)) ℤ, P₀ ≠ 0 ∧
-        P₀.totalDegree ≤ (g + 1) * L' ∧
-        (∀ m, ‖P₀.coeff m‖ ≤ exp (C * (log ((L' + 1) ^ (g + 1) : ℕ) +
+      ∃ x : (Option (Fin g) → Fin (L' + 1)) → ℤ, x ≠ 0 ∧
+        (∀ j, |(x j : ℝ)| ≤ exp (C * (log ((L' + 1) ^ (g + 1) : ℕ) +
           d * ((g + 1) * L' * H) + 1))) ∧
-        ∀ s, 1 ≤ s → s ≤ S₀ → aeval (y s) P₀ = 0 := by
+        ∀ s, 1 ≤ s → s ≤ S₀ → ∑ j, (∏ k, y s k ^ (j k : ℕ)) * x j = 0 := by
   classical
   obtain ⟨C, hC, hS⟩ := Masser.exists_int_solution
   refine ⟨C, hC, fun g L' S₀ d H F _ y hd hH hyF hyH hdim => ?_⟩
   let J := Option (Fin g) → Fin (L' + 1)
   have hJ : Fintype.card J = (L' + 1) ^ (g + 1) := by
-    simp [J, Fintype.card_fun, Fintype.card_option]
+    simp [J, Fintype.card_option]
   let a : Fin S₀ → J → ℂ := fun i j => ∏ k, y (i + 1) k ^ (j k : ℕ)
   have hs1 (i : Fin S₀) : 1 ≤ (i : ℕ) + 1 := Nat.le_add_left 1 i
   have hs2 (i : Fin S₀) : (i : ℕ) + 1 ≤ S₀ := i.2
@@ -137,14 +142,11 @@ theorem exists_auxPoly :
   have hcardI : 4 * d * Fintype.card (Fin S₀) ≤ Fintype.card J := by
     rw [Fintype.card_fin, hJ]; exact hdim
   have hcardJ : 0 < Fintype.card J := Fintype.card_pos
-  obtain ⟨x, hx0, hxeq, hxle⟩ := hS a d ((g + 1) * L' * H) halg hrank hheight hcardI hcardJ
+  obtain ⟨x, hx0, hxeq, hxle⟩ :=
+    hS a d ((g + 1) * L' * H) halg hrank (by positivity) hheight hcardI hcardJ
   rw [hJ] at hxle
   set X := C * (log ((L' + 1) ^ (g + 1) : ℕ) + d * ((g + 1) * L' * H) + 1) with hXdef
-  have hX : 0 ≤ X := by
-    refine mul_nonneg hC.le (add_nonneg (add_nonneg (log_natCast_nonneg _) ?_) zero_le_one)
-    positivity
-  refine ⟨boxPoly x, boxPoly_ne_zero hx0, ?_, abs_coeff_boxPoly_le x hX fun j => ?_, ?_⟩
-  · simpa [Fintype.card_option] using totalDegree_boxPoly_le (L' := L') x
+  refine ⟨x, hx0, fun j => ?_, ?_⟩
   · by_cases hj : x j = 0
     · rw [hj, Int.cast_zero, abs_zero]; exact (exp_pos X).le
     · have hpos : 0 < |(x j : ℝ)| := abs_pos.mpr (by exact_mod_cast hj)
@@ -153,7 +155,6 @@ theorem exists_auxPoly :
   · intro s hs1' hs2'
     obtain ⟨i, rfl⟩ : ∃ i : Fin S₀, (i : ℕ) + 1 = s :=
       ⟨⟨s - 1, by omega⟩, by simp; omega⟩
-    rw [aeval_boxPoly]
     exact hxeq i
 
 end
