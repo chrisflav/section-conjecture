@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# mslot FILE [SECONDS]: check one draft file and write its .olean, so that other
+# drafts can import it. Uses the shared leanslot limiter (same lock files).
+# Module names are paths relative to the drafts directory, e.g.
+# drafts/masser/Scaffold/S1/Schwarz.lean is `masser.Scaffold.S1.Schwarz`.
+set -o pipefail
+D=/home/christian/.claude/jobs/761fbc8e/tmp
+ROOT=$D/drafts
+OUT=$ROOT/masser/.olean
+f="$(realpath "$1")"; t="${2:-900}"
+rel="${f#$ROOT/}"; o="$OUT/${rel%.lean}.olean"; mkdir -p "$(dirname "$o")"
+while :; do
+  for i in 1 2; do
+    exec 9>"$D/bin/slot$i"
+    if flock -n 9; then
+      cd $D/sc
+      LP="$(lake env printenv LEAN_PATH 2>/dev/null)"
+      LEAN_PATH="$OUT:$LP" LEAN_NUM_THREADS=2 timeout "$t" nice -n 10 \
+        lake env env LEAN_PATH="$OUT:$LP" lean -R "$ROOT" -o "$o" "$f" 2>&1 | grep -v 'has local changes'
+      exit "${PIPESTATUS[0]}"
+    fi
+  done
+  sleep 1
+done

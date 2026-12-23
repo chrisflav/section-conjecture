@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Compile the whole Masser scaffold in dependency order (writes .olean files).
+cd /home/christian/.claude/jobs/761fbc8e/tmp/drafts || exit 1
+B=masser/bin/mslot
+for f in nt/NeronTate \
+  masser/Scaffold/S0/Embedded \
+  masser/Scaffold/S1/Schwarz masser/Scaffold/S1/Interpolation masser/Scaffold/S1/Grid \
+  masser/Scaffold/S2/Liouville masser/Scaffold/S2/Siegel masser/Scaffold/S2/PolyHeight \
+  masser/Scaffold/S3/Projective masser/Scaffold/S3/WeilMachine masser/Scaffold/S3/Cube \
+  masser/Scaffold/S3/TateLimit masser/Scaffold/S3/NeronTate \
+  masser/Scaffold/S6/Hilbert masser/Scaffold/S6/Bezout \
+  masser/Scaffold/S4/Uniformization masser/Scaffold/S4/Box \
+  masser/Scaffold/S5/Products masser/Scaffold/S5/Coordinates \
+  masser/Scaffold/S7/Subgroups masser/Scaffold/S7/Philippon masser/Scaffold/S7/Special \
+  masser/Scaffold/S8/Core masser/Scaffold/S8/Poincare masser/Scaffold/S8/General \
+  masser/Scaffold/S9/Bridge masser/Scaffold/S9/Final; do
+  if [ -n "$FROM" ] && [ "$f" != "$FROM" ] && [ -z "$STARTED" ]; then continue; fi
+  STARTED=1
+  echo "== $f"
+  $B $f.lean 900 || { echo "FAILED $f"; exit 1; }
+done
+echo "ALL OK"
