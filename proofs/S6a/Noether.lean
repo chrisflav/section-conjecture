@@ -81,7 +81,7 @@ lemma natDegree_coeff_aeval {ι R : Type*} [CommRing R] [Algebra k R] {G : MvPol
     rwa [hG.degree_eq_sum_deg_support hα]
   · rw [finset_sum_coeff, map_sum]
     refine Finset.sum_congr rfl fun α hα => ?_
-    rw [coeff_C_mul, ← hG.degree_eq_sum_deg_support hα ▸
+    rw [Polynomial.coeff_C_mul, ← hG.degree_eq_sum_deg_support hα ▸
       (natDegree_coeff_prod_pow α.support s α hs).2, map_mul, map_prod]
     simp only [hc, map_pow]
     rfl
@@ -106,7 +106,7 @@ lemma homogeneousComponent_aeval {ι : Type*} {m : ℕ} (ℓ : Fin m → MvPolyn
     have := (homogeneousComponent_isHomogeneous i q).aeval ℓ hℓ
     rw [one_mul] at this
     exact this
-  rw [Finset.sum_congr rfl fun i _ => homogeneousComponent_of_mem (n := n) (hm i)]
+  rw [Finset.sum_congr rfl fun i _ => homogeneousComponent_of_mem (m := n) (hm i)]
   rw [Finset.sum_ite_eq']
   split_ifs with h
   · rfl
@@ -197,13 +197,14 @@ lemma nn_step {m : ℕ} (ℓ : Fin (m + 1) → MvPolynomial σ k) (hℓ : ∀ j,
       refine le_antisymm hdeg (Polynomial.le_natDegree_of_ne_zero ?_)
       rw [hcoeff]
       simpa [MvPolynomial.algebraMap_eq] using hevc'
-    refine ⟨Polynomial.C u⁻¹ * Q, ?_, ?_⟩
+    set v : MvPolynomial (Fin m) k := C (eval c' G)⁻¹
+    have hvu : v * u = 1 := by
+      simp only [v, u, ← map_mul, inv_mul_cancel₀ hevc', C_1]
+    refine ⟨Polynomial.C v * Q, ?_, ?_⟩
     · have hlc : Q.leadingCoeff = u := by
         rw [Polynomial.leadingCoeff, hQd, hcoeff]; rfl
-      have hu' : u⁻¹ * u = 1 := by
-        simp only [u, ← C_inv, ← map_mul, inv_mul_cancel₀ hevc', C_1]
-      rw [Polynomial.Monic, Polynomial.leadingCoeff_C_mul_of_isUnit, hlc, hu']
-      exact ⟨⟨u⁻¹, u, hu', by rw [mul_comm]; exact hu'⟩, rfl⟩
+      rw [Polynomial.Monic, Polynomial.leadingCoeff_C_mul_of_isUnit, hlc, hvu]
+      exact ⟨⟨v, u, hvu, by rw [mul_comm]; exact hvu⟩, rfl⟩
     · rw [Polynomial.eval₂_mul, Polynomial.eval₂_C]
       change _ * Polynomial.eval₂ f y Q = 0
       rw [heval]
@@ -217,8 +218,10 @@ lemma nn_step {m : ℕ} (ℓ : Fin (m + 1) → MvPolynomial σ k) (hℓ : ∀ j,
       have h1 : nnMap P ℓ (X (j.succAbove i)) = f (X i) + algebraMap k _ (a i) * y := by
         simp only [f, nnMap, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, AlgHom.coe_comp,
           Function.comp_apply, aeval_X, Ideal.Quotient.mkₐ_eq_mk, y, ℓ']
-        rw [Ideal.Quotient.algebraMap_eq, ← map_mul, ← map_add, MvPolynomial.algebraMap_eq]
-        ring_nf
+        have : Ideal.Quotient.mk P (C (a i)) = algebraMap k _ (a i) := by
+          rw [← Ideal.Quotient.mk_algebraMap, MvPolynomial.algebraMap_eq]
+        rw [map_sub, map_mul, this]
+        ring
       rw [h1]
       refine (isIntegral_algebraMap (x := X i)).add ?_
       have : algebraMap k (MvPolynomial σ k ⧸ P) (a i) =

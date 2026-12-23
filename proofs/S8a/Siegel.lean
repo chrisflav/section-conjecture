@@ -64,8 +64,8 @@ theorem coeff_boxPoly {L' : ℕ} (x : (κ → Fin (L' + 1)) → ℤ) (j : κ →
 theorem coeff_boxPoly_of_not {L' : ℕ} (x : (κ → Fin (L' + 1)) → ℤ) {m : κ →₀ ℕ}
     (hm : ∀ j : κ → Fin (L' + 1), mono j ≠ m) : (boxPoly x).coeff m = 0 := by
   classical
-  rw [boxPoly, coeff_sum]
-  exact Finset.sum_eq_zero fun j _ => by rw [coeff_monomial, if_neg (hm j)]
+  simp only [boxPoly, MvPolynomial.coeff_sum, MvPolynomial.coeff_monomial]
+  exact Finset.sum_eq_zero fun j _ => ite_eq_right_iff.mpr fun h => absurd h (hm j)
 
 theorem abs_coeff_boxPoly_le {L' : ℕ} (x : (κ → Fin (L' + 1)) → ℤ) {X : ℝ}
     (hx : ∀ j, |(x j : ℝ)| ≤ exp X) (m : κ →₀ ℕ) :
