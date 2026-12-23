@@ -17,7 +17,8 @@ open scoped MonObj
 
 namespace Masser.Parallelogram
 
-open Masser.AbVarBC Masser.AbVarProd Masser.PullbackTwo OAI.AlgebraicGeometry.Quotients.FiniteDescent
+open Masser.AbVarBC Masser.AbVarProd Masser.PullbackTwo
+open OAI.AlgebraicGeometry.Quotients.FiniteDescent
 
 section Cube
 

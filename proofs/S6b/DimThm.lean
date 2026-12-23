@@ -2,6 +2,7 @@ import proofs.S6a.Hilbert
 import Mathlib.RingTheory.Nullstellensatz
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import Mathlib.RingTheory.IntegralClosure.GoingDown
+import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
 
 /-!
 # S6b. Dimension of hypersurface sections
@@ -27,42 +28,44 @@ namespace Masser.Hilbert
 
 variable {σ : Type*} [Fintype σ]
 
+set_option synthInstance.maxHeartbeats 200000 in
 /-- Graded Noether normalization of `k[X_σ]/P` together with the upper bound of
 `prime_bounds` for the same linear forms. -/
-theorem exists_noether_bound (P : Ideal (MvPolynomial σ ℂ)) (hP : P.IsPrime)
-    (hhom : P.IsHomogeneous (homogeneousSubmodule σ ℂ)) (hX : ∃ i, X i ∉ P) :
-    ∃ r : ℕ, ∃ ℓ : Fin (r + 1) → MvPolynomial σ ℂ, (∀ j, (ℓ j).IsHomogeneous 1) ∧
-      (∀ q, aeval ℓ q ∈ P → q = 0) ∧ (nnMap P ℓ).toRingHom.IsIntegral ∧
+theorem exists_noether_bound {k : Type*} [Field k] [IsAlgClosed k] [CharZero k]
+    (P : Ideal (MvPolynomial σ k)) (hP : P.IsPrime)
+    (hhom : P.IsHomogeneous (homogeneousSubmodule σ k)) (hX : ∃ i, X i ∉ P) :
+    ∃ r : ℕ, ∃ ℓ : Fin (r + 1) → MvPolynomial σ k, (∀ j, (ℓ j).IsHomogeneous 1) ∧
+      (∀ q : MvPolynomial (Fin (r + 1)) k, aeval ℓ q ∈ P → q = 0) ∧ (nnMap P ℓ).toRingHom.IsIntegral ∧
       ∃ e : ℕ, ∀ ν, hf P ν ≤ e * (ν + r).choose r := by
   obtain ⟨m, ℓ, hℓ, hind, hint⟩ := exists_noether P hhom hP.ne_top
   obtain _ | r := m
   · exact (noether_pos P hhom hX hint).elim
   refine ⟨r, ℓ, hℓ, hind, hint, ?_⟩
-  let A := MvPolynomial σ ℂ ⧸ P
-  let : Algebra (MvPolynomial (Fin (r + 1)) ℂ) A := (nnMap P ℓ).toRingHom.toAlgebra
-  have : IsScalarTower ℂ (MvPolynomial (Fin (r + 1)) ℂ) A :=
+  let A := MvPolynomial σ k ⧸ P
+  let : Algebra (MvPolynomial (Fin (r + 1)) k) A := (nnMap P ℓ).toRingHom.toAlgebra
+  have : IsScalarTower k (MvPolynomial (Fin (r + 1)) k) A :=
     IsScalarTower.of_algebraMap_eq fun c => ((nnMap P ℓ).commutes c).symm
-  have : FaithfulSMul (MvPolynomial (Fin (r + 1)) ℂ) A := by
+  have : FaithfulSMul (MvPolynomial (Fin (r + 1)) k) A := by
     rw [faithfulSMul_iff_algebraMap_injective, injective_iff_map_eq_zero]
     intro q hq
     exact hind q (Ideal.Quotient.eq_zero_iff_mem.mp hq)
-  have : Algebra.IsIntegral (MvPolynomial (Fin (r + 1)) ℂ) A := ⟨hint⟩
-  have : Algebra.FiniteType (MvPolynomial (Fin (r + 1)) ℂ) A :=
-    Algebra.FiniteType.of_restrictScalars_finiteType ℂ _ A
-  have : Module.Finite (MvPolynomial (Fin (r + 1)) ℂ) A := Algebra.IsIntegral.finite
+  have : Algebra.IsIntegral (MvPolynomial (Fin (r + 1)) k) A := ⟨hint⟩
+  have : Algebra.FiniteType (MvPolynomial (Fin (r + 1)) k) A :=
+    Algebra.FiniteType.of_restrictScalars_finiteType k _ A
+  have : Module.Finite (MvPolynomial (Fin (r + 1)) k) A := Algebra.IsIntegral.finite
   let θ : A ≃+* A := (scaleQuot P hhom).toRingEquiv
-  have hθ : ∀ b : MvPolynomial (Fin (r + 1)) ℂ, θ (algebraMap _ A b) =
+  have hθ : ∀ b : MvPolynomial (Fin (r + 1)) k, θ (algebraMap _ A b) =
       algebraMap _ A (scale (Fin (r + 1)) 2 b) := by
     intro b
     change scaleQuot P hhom (Ideal.Quotient.mk P (aeval ℓ b)) =
       Ideal.Quotient.mk P (aeval ℓ (scale (Fin (r + 1)) 2 b))
     rw [scaleQuot_mk, scale_aeval hℓ]
   obtain ⟨u, -, hu⟩ := exists_primitive (r := r) (Aν P 1) (adjoin_Aν_one P)
-  refine ⟨Module.finrank (FractionRing (MvPolynomial (Fin (r + 1)) ℂ)) (FractionRing A),
+  refine ⟨Module.finrank (FractionRing (MvPolynomial (Fin (r + 1)) k)) (FractionRing A),
     fun ν => ?_⟩
   rw [← finrank_Aν]
   refine finrank_le_of_scale θ hθ hu (Aν P ν) ν fun a ha => ?_
-  have h1 : scaleQuot P hhom a = (2 : ℂ) ^ ν • a := scaleQuot_of_mem P hhom ha
+  have h1 : scaleQuot P hhom a = (2 : k) ^ ν • a := scaleQuot_of_mem P hhom ha
   refine h1.trans ?_
   obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective a
   rw [← Ideal.Quotient.mk_algebraMap, MvPolynomial.algebraMap_eq, ← map_mul,
@@ -115,6 +118,7 @@ lemma finrank_homogPart_span_le {g : MvPolynomial ι ℂ} {d ν : ℕ} (hg : g.I
     exact this.symm
   exact (Submodule.finrank_mono hle).trans (LinearMap.finrank_range_le μ)
 
+omit [Fintype ι] in
 lemma homogPart_span_eq_bot {g : MvPolynomial ι ℂ} {d ν : ℕ} (hg : g.IsHomogeneous d)
     (hνd : ν < d) : homogPart (Ideal.span {g}) ν = ⊥ := by
   refine (Submodule.eq_bot_iff _).mpr fun x hx => ?_
@@ -137,11 +141,12 @@ lemma exists_isHomogeneous_span_eq {q : Ideal (MvPolynomial ι ℂ)}
     fun s => s.sum fun _ e => e
   have hg0 : g ≠ 0 := by
     intro h
-    have := congrArg (coeff m) h
-    rw [coeff_homogeneousComponent, coeff_zero, if_pos] at this
-    · exact (mem_support_iff.mp hm) this
-    · change m.degree = p.totalDegree
-      rw [totalDegree, hmax, Finsupp.degree_eq_sum]
+    have hdeg : m.degree = d := by
+      change _ = p.totalDegree
+      rw [totalDegree, hmax, Finsupp.degree_eq_sum, Finsupp.sum_fintype _ _ fun _ => rfl]
+    have := congrArg (fun f : MvPolynomial ι ℂ => f.coeff m) h
+    simp only [g, coeff_homogeneousComponent, hdeg, if_true] at this
+    exact (mem_support_iff.mp hm) (by simpa using this)
   have hgq : g ∈ Ideal.span {p} := hspan ▸ hqh p (hspan ▸ Ideal.mem_span_singleton_self p) d
   obtain ⟨a, ha⟩ := Ideal.mem_span_singleton'.mp hgq
   have ha0 : a ≠ 0 := by
@@ -152,12 +157,12 @@ lemma exists_isHomogeneous_span_eq {q : Ideal (MvPolynomial ι ℂ)}
   rw [ha, hg.totalDegree hg0] at hdeg
   have ha' : a.totalDegree = 0 := by omega
   rw [totalDegree_eq_zero_iff_eq_C] at ha'
-  have hc : coeff 0 a ≠ 0 := by
+  have hc : a.coeff 0 ≠ 0 := by
     intro h
     rw [h, C_0] at ha'
     exact ha0 ha'
   refine ⟨g, d, hg, hg0, ?_⟩
-  rw [hspan, ← ha, ha', Ideal.span_singleton_mul_left_unit (isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc))]
+  rw [hspan, ← ha, ha', Ideal.span_singleton_mul_left_unit ((isUnit_iff_ne_zero.mpr hc).map C)]
 
 /-- A homogeneous prime of height `≤ 1` in `k[Y_0, …, Y_{s+1}]` has Hilbert function at least
 `(ν + s).choose s`. -/
@@ -180,13 +185,13 @@ lemma choose_le_hf_of_height_le_one {s : ℕ} (q : Ideal (MvPolynomial (Fin (s +
     by_contra hne
     have hlt : Ideal.span {p} < q :=
       lt_of_le_of_ne (Ideal.span_le.mpr (Set.singleton_subset_iff.mpr hpq)) (Ne.symm hne)
-    haveI : (Ideal.span {p}).IsPrime := (Ideal.span_singleton_prime hpp.ne_zero).mpr hpp
+    have : (Ideal.span {p}).IsPrime := (Ideal.span_singleton_prime hpp.ne_zero).mpr hpp
     have h1 := Ideal.height_add_one_le_of_lt_of_isPrime hlt
     have h0 : (⊥ : Ideal (MvPolynomial (Fin (s + 1 + 1)) ℂ)) < Ideal.span {p} :=
       bot_lt_iff_ne_bot.mpr (by simpa using hpp.ne_zero)
     have h2 := Ideal.height_add_one_le_of_lt_of_isPrime h0
     rw [Ideal.height_bot, zero_add] at h2
-    have : (1 : ℕ∞) + 1 ≤ 1 := (add_le_add_right h2 1).trans (h1.trans hq1)
+    have : (1 : ℕ∞) + 1 ≤ 1 := le_trans (by gcongr) (h1.trans hq1)
     exact absurd this (by decide)
   obtain ⟨g, d, hg, hg0, hspan'⟩ := exists_isHomogeneous_span_eq hqh hspan hpp.ne_zero
   have hd : 1 ≤ d := by
@@ -194,10 +199,10 @@ lemma choose_le_hf_of_height_le_one {s : ℕ} (q : Ideal (MvPolynomial (Fin (s +
     have hd0 : d = 0 := by omega
     subst hd0
     have hgC := (totalDegree_eq_zero_iff_eq_C).mp (hg.totalDegree hg0)
-    have hc : coeff 0 g ≠ 0 := fun h => hg0 (by rw [hgC, h, C_0])
+    have hc : g.coeff 0 ≠ 0 := fun h => hg0 (by rw [hgC, h, C_0])
     apply hq.ne_top
     rw [hspan', Ideal.span_singleton_eq_top, hgC]
-    exact isUnit_C.mpr (isUnit_iff_ne_zero.mpr hc)
+    exact (isUnit_iff_ne_zero.mpr hc).map C
   rw [hspan']
   rcases lt_or_ge ν d with hνd | hνd
   · rw [homogPart_span_eq_bot hg hνd, finrank_bot]
@@ -221,7 +226,7 @@ lemma hf_le_of_aeval {m : ℕ} {ℓ : Fin m → MvPolynomial σ ℂ} (hℓ : ∀
     ext b
     rw [LinearMap.mem_ker, mem_homogPart, hq]
     exact Submodule.Quotient.mk_eq_zero _
-  have h := LinearMap.finrank_range_le ψ
+  have h := Submodule.finrank_le (LinearMap.range ψ)
   rw [← (LinearMap.quotKerEquivRange ψ).finrank_eq, hker] at h
   exact h
 
@@ -237,7 +242,7 @@ lemma dim_le_of_hilbertFn_le {σ : Type} [Fintype σ] {S : Set (PS σ)} (hS : S.
   have hP0 := ne_zero_of_one_le hP (one_le_hilbertFn hS)
   have hG0 : ∀ ν ≥ 0, (((fun ν => (ν + r).choose r) ν : ℕ) : ℚ) =
       (preHilbertPoly ℚ r 0).eval (ν : ℚ) := fun ν _ => by
-    simpa using (preHilbertPoly_eq_choose_add_sub ℚ r (d := 0) (n := ν) (by omega)).symm
+    simpa using (preHilbertPoly_eq_choose_add_sub ℚ r (k := 0) (n := ν) (by omega)).symm
   have := natDegree_le_of_le hP hP0 hG0 (c := e) fun ν => by exact_mod_cast h ν
   rw [natDegree_preHilbertPoly] at this
   rw [dim_eq_natDegree hS hP]
@@ -250,7 +255,7 @@ lemma le_dim_of_choose_le {σ : Type} [Fintype σ] {S : Set (PS σ)} (hS : S.Non
   obtain ⟨P, N, hP⟩ := exists_hilbertPoly' S
   have hG0 : ∀ ν ≥ 0, (((fun ν => (ν + s).choose s) ν : ℕ) : ℚ) =
       (preHilbertPoly ℚ s 0).eval (ν : ℚ) := fun ν _ => by
-    simpa using (preHilbertPoly_eq_choose_add_sub ℚ s (d := 0) (n := ν) (by omega)).symm
+    simpa using (preHilbertPoly_eq_choose_add_sub ℚ s (k := 0) (n := ν) (by omega)).symm
   have hG00 : preHilbertPoly ℚ s 0 ≠ 0 := fun h0 => by
     have := leadingCoeff_preHilbertPoly ℚ s 0
     rw [h0, leadingCoeff_zero] at this
@@ -266,6 +271,7 @@ variable {σ : Type} [Fintype σ]
 
 /-! ## The homogeneous Nullstellensatz -/
 
+omit [Fintype σ] in
 lemma mk_mem_zeroLocus {Q : Ideal (MvPolynomial σ ℂ)}
     (hQ : Q.IsHomogeneous (homogeneousSubmodule σ ℂ)) {v : σ → ℂ} (hv : v ≠ 0)
     (h : ∀ q ∈ Q, eval v q = 0) : mk v hv ∈ zeroLocus (Q : Set (MvPolynomial σ ℂ)) := by
@@ -286,8 +292,8 @@ lemma vanishingIdeal_zeroLocus_le {Q : Ideal (MvPolynomial σ ℂ)} [hQp : Q.IsP
   have key : p ∈ MvPolynomial.vanishingIdeal ℂ (MvPolynomial.zeroLocus ℂ Q) := by
     rw [MvPolynomial.mem_vanishingIdeal_iff]
     intro v hv
-    rw [MvPolynomial.mem_zeroLocus_iff] at hv
-    simp only [MvPolynomial.coe_aeval_eq_eval] at hv ⊢
+    have hv : ∀ q ∈ Q, eval v q = 0 := hv
+    change eval v p = 0
     by_cases hv0 : v = 0
     · subst hv0
       obtain ⟨x, hx⟩ := hne
@@ -337,6 +343,7 @@ lemma isIrreducible_zeroLocus {Q : Ideal (MvPolynomial σ ℂ)} [hQp : Q.IsPrime
   · exact ha' (hy₁ a h)
   · exact hb' (hy₂ b h)
 
+omit [Fintype σ] in
 lemma vanishingIdeal_anti {S T : Set (PS σ)} (h : S ⊆ T) : vanishingIdeal T ≤ vanishingIdeal S :=
   Ideal.span_mono fun _ ⟨m, hm, hq⟩ => ⟨m, hm, fun x hx => hq x (h hx)⟩
 
@@ -356,7 +363,7 @@ lemma vanishingIdeal_mem_minimalPrimes {X W : Set (PS σ)} (hX : IsClosed X)
     (isHomogeneous_vanishingIdeal X).sup (Ideal.homogeneous_span _ _ fun q hq =>
       ⟨n, (mem_homogeneousSubmodule n _).mpr (Set.mem_singleton_iff.mp hq ▸ hp)⟩)
   set Q'' := (Q'.homogeneousCore (homogeneousSubmodule σ ℂ)).toIdeal
-  haveI : Q''.IsPrime := hQ'p.homogeneousCore
+  have : Q''.IsPrime := hQ'p.homogeneousCore
   have hQ''h : Q''.IsHomogeneous (homogeneousSubmodule σ ℂ) :=
     (Q'.homogeneousCore (homogeneousSubmodule σ ℂ)).isHomogeneous
   have hIQ'' : vanishingIdeal X ⊔ Ideal.span {p} ≤ Q'' :=
@@ -366,7 +373,7 @@ lemma vanishingIdeal_mem_minimalPrimes {X W : Set (PS σ)} (hX : IsClosed X)
   have hWZ : W ⊆ Z := fun x hx q hq => eval_eq_zero_of_mem_vanishingIdeal (hQ'W (hQ''Q' hq)) hx
   have hZY : Z ⊆ X ∩ zeroLocus {p} := by
     intro x hx
-    refine ⟨?_, mem_zeroLocus_singleton.mpr (hx p (hIQ'' (le_sup_right.trans le_rfl
+    refine ⟨?_, mem_zeroLocus_singleton.mpr (hx p (hIQ'' (Ideal.mem_sup_right
       (Ideal.mem_span_singleton_self p))))⟩
     rw [← zeroLocus_vanishingIdeal hX]
     exact fun q hq => hx q (hIQ'' (Ideal.mem_sup_left hq))
@@ -387,7 +394,7 @@ theorem dim_sub_one_le_dim_of_isComponentOf {X W : Set (PS σ)} (hX : IsClosed X
   set P := vanishingIdeal X with hPdef
   set Q := vanishingIdeal W with hQdef
   have hWne : W.Nonempty := hW.2.1.nonempty
-  haveI hPp : P.IsPrime := isPrime_vanishingIdeal hXi
+  have hPp : P.IsPrime := isPrime_vanishingIdeal hXi
   have hPQ : P ≤ Q := vanishingIdeal_anti fun x hx => (hW.1 hx).1
   obtain ⟨x, hx⟩ := hXi.nonempty
   obtain ⟨i, hi⟩ := exists_rep_ne_zero x
@@ -404,18 +411,18 @@ theorem dim_sub_one_le_dim_of_isComponentOf {X W : Set (PS σ)} (hX : IsClosed X
   have hK : (Q.map (Ideal.Quotient.mk P)).height ≤ 1 :=
     Ideal.map_height_le_one_of_mem_minimalPrimes (vanishingIdeal_mem_minimalPrimes hX hp hW)
   let A := MvPolynomial σ ℂ ⧸ P
-  letI : Algebra (MvPolynomial (Fin (s + 1 + 1)) ℂ) A := (nnMap P ℓ).toRingHom.toAlgebra
-  haveI : FaithfulSMul (MvPolynomial (Fin (s + 1 + 1)) ℂ) A := by
+  let : Algebra (MvPolynomial (Fin (s + 1 + 1)) ℂ) A := (nnMap P ℓ).toRingHom.toAlgebra
+  have : FaithfulSMul (MvPolynomial (Fin (s + 1 + 1)) ℂ) A := by
     rw [faithfulSMul_iff_algebraMap_injective, injective_iff_map_eq_zero]
     intro q hq
     exact hind q (Ideal.Quotient.eq_zero_iff_mem.mp hq)
-  haveI : Algebra.IsIntegral (MvPolynomial (Fin (s + 1 + 1)) ℂ) A := ⟨hint⟩
+  have : Algebra.IsIntegral (MvPolynomial (Fin (s + 1 + 1)) ℂ) A := ⟨hint⟩
   set Qb := Q.map (Ideal.Quotient.mk P)
-  haveI : (vanishingIdeal W).IsPrime := isPrime_vanishingIdeal hW.2.1
-  haveI : Qb.IsPrime := Ideal.map_isPrime_of_surjective Ideal.Quotient.mk_surjective
+  have : (vanishingIdeal W).IsPrime := isPrime_vanishingIdeal hW.2.1
+  have : Qb.IsPrime := Ideal.map_isPrime_of_surjective Ideal.Quotient.mk_surjective
     (by rwa [Ideal.mk_ker])
   set q := Qb.comap (algebraMap (MvPolynomial (Fin (s + 1 + 1)) ℂ) A)
-  haveI : Qb.LiesOver q := ⟨rfl⟩
+  have : Qb.LiesOver q := ⟨rfl⟩
   have hq1 : q.height ≤ 1 := by
     have := Ideal.height_eq_height_add_of_liesOver_of_hasGoingDown q Qb
     exact (this ▸ le_self_add).trans hK

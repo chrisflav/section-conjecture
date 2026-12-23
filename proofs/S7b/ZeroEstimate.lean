@@ -300,7 +300,7 @@ theorem exists_stab_bound {D : ℕ} (hD : 1 ≤ D) (T : Finset E.G) (h0 : (0 : E
     have h1 := (mem_stab_iff hVc hVi ha).mp hmem
     have : x₀ ∈ V := by
       rw [← h1]
-      exact ⟨v, hv, by abel⟩
+      exact ⟨v, hv, show v + (x₀ + -v) = x₀ by abel⟩
     have := hWsub0 k (hVWk this)
     rw [hW0eq] at this
     exact hx₀ this
@@ -464,9 +464,8 @@ theorem exists_stab_bound {D : ℕ} (hD : 1 ≤ D) (T : Finset E.G) (h0 : (0 : E
   refine ⟨H, isAlgSubgroup_stab hVc hVi ha, hHne, ?_⟩
   calc (((QuotientAddGroup.mk : E.G → E.G ⧸ H) '' S).ncard : ℝ) *
         PS.deg (E.ι '' (H : Set E.G))
-      ≤ R.card * ∑ Y ∈ Top, PS.deg (E.ι '' Y) := by
-        gcongr
-        exact Finset.sum_nonneg fun Y _ => deg_nonneg _
+      ≤ R.card * ∑ Y ∈ Top, PS.deg (E.ι '' Y) :=
+        mul_le_mul hcard hdegH hdegpos (Nat.cast_nonneg _)
     _ = ∑ gY ∈ pairs, PS.deg (E.ι '' gY.2) := hsumpairs.symm
     _ ≤ ∑ gY ∈ pairs, K * (L.a : ℝ) ^ e * PS.deg (Zf gY) := Finset.sum_le_sum htr
     _ = K * (L.a : ℝ) ^ e * ∑ gY ∈ pairs, PS.deg (Zf gY) := by rw [Finset.mul_sum]

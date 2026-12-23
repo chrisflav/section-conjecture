@@ -298,13 +298,16 @@ theorem exists_addLaw [Finite σ] (hs : L.Generates s)
     rw [hsum] at hα
     refine ps_mk_eq_of_eq_smul h (coords_ne_zero hs (pv (x + y))) (c := c * α) ?_
     funext k
-    rw [hk, Pi.smul_apply, smul_eq_mul, congrFun hα k, Pi.smul_apply, smul_eq_mul, mul_assoc]
+    have e := congrFun hα k
+    simp only [Pi.smul_apply, smul_eq_mul] at e ⊢
+    rw [hk, e, mul_assoc]
 
 /-! ## The negation law -/
 
 theorem exists_negLaw [Finite σ] (hs : L.Generates s)
     (hi : IsClosedImmersion (prod.lift A.sch.hom hs.hom)) :
-    ∃ d, IsLocalMap (fun a => IsAlgebraic ℚ a) d (embedPt hs) (embedPt hs) fun x => -x := by
+    ∃ d, IsLocalMap (fun a => IsAlgebraic ℚ a) d (embedPt hs) (embedPt hs)
+      fun x : CPt A => -x := by
   have := hi
   obtain ⟨J, _, d, G, hG, hlaw⟩ := exists_law hs A.sch.hom
     (hs.pull (GrpObj.inv : A.sch ⟶ A.sch).left)
@@ -338,7 +341,9 @@ theorem exists_negLaw [Finite σ] (hs : L.Generates s)
     rw [hneg] at hα
     refine ps_mk_eq_of_eq_smul h (coords_ne_zero hs (pv (-x))) (c := c * α) ?_
     funext k
-    rw [hk, Pi.smul_apply, smul_eq_mul, congrFun hα k, Pi.smul_apply, smul_eq_mul, mul_assoc]
+    have e := congrFun hα k
+    simp only [Pi.smul_apply, smul_eq_mul] at e ⊢
+    rw [hk, e, mul_assoc]
 
 /-! ## Points over `F̄` -/
 
