@@ -1,4 +1,4 @@
-import proofs.S3c.BridgeInterface
+import proofs.S3c.Bridge
 import proofs.S3c.Descent
 
 /-!

@@ -5,6 +5,24 @@ import OAI.NumberTheory.Transcendence.ModSh.TensorOperations
 import OAI.AlgebraicGeometry.Quotients.FiniteDescent.PicardPullbackId
 import OAI.AlgebraicGeometry.AbelianModuli.HilbertConstruction.Tensor.LineBundles
 
+/-!
+# S3c, milestone M1: from `X.Line` to the Picard group of `X.Modules`
+
+OAI Transcendence models a line bundle on a scheme `X` as `L : X.Line` (`LineBundle X.𝒪`,
+the model of `AV.weilHeight`). OAI `HilbertConstruction` uses locally free rank-one
+`X.Modules` with isomorphism classes `IsoClass X` (the model of the theorem of the cube).
+The comparison `X.modEquivalence : ModSh X.𝒪 ≌ X.Modules` sends `L.toMod` to a sheaf of
+modules `sheafOf L`.
+
+* `nonempty_iso_iff`: `L.toMod ≅ M.toMod` iff `L.Isomorphic M` (a stalkwise bijective
+  morphism is multiplication by a unit).
+* `tensorEquiv`: `L.toMod ⊗ M.toMod ≅ (L * M).toMod` (multiplication).
+* `pullbackIso`: `f^* (sheafOf L) ≅ sheafOf (f.lineMap L)` (`mapLine` is a base change).
+* `toLineBundle`, `toPic`: the line bundle `sheafOf L` and the homomorphism
+  `X.Line →* IsoClass X`, with `toPic_eq_iff` (injective on isomorphism classes) and
+  `toPic_lineMap` (natural for pullback).
+-/
+
 open CategoryTheory AlgebraicGeometry OAI.NumberTheory.Transcendence
 open scoped RingSh.Realization
 
@@ -99,18 +117,21 @@ theorem nonempty_sheafOf_iso_iff {L M : X.Line} :
 /-- Pullback of the sheaf of `L` is the sheaf of the pullback of `L`. -/
 noncomputable def pullbackIso (f : X ⟶ Y) (L : Y.Line) :
     (Scheme.Modules.pullback f).obj (sheafOf L) ≅ sheafOf (f.lineMap L) :=
-  haveI : IsIso (f.map𝒪.mapLine L).schemePullArrow :=
-    (ModSh.Map.isIso_schemePullArrow _).mpr (f.map𝒪.isBC_mapLine L)
-  asIso (f.map𝒪.mapLine L).schemePullArrow
+  @asIso _ _ _ _ (ModSh.Map.schemePullArrow (f := f) (f.map𝒪.mapLine L))
+    ((ModSh.Map.isIso_schemePullArrow (f := f) (f.map𝒪.mapLine L)).mpr
+      (f.map𝒪.isBC_mapLine L))
 
 /-- The sheaf of the trivial line bundle is the structure sheaf. -/
 noncomputable def sheafOfOneIso (X : Scheme.{0}) :
     sheafOf (1 : X.Line) ≅ SheafOfModules.unit X.ringCatSheaf :=
   X.modUnitIso
 
+/-- The topology of opens of `X`, on the site `TopSite X`. -/
+noncomputable abbrev topJ (X : Scheme.{0}) : GrothendieckTopology (TopSite X).Obj :=
+  Opens.grothendieckTopology X
+
 /-- The structure sheaf of `X`, as a sheaf of commutative rings on the site `TopSite X`. -/
-noncomputable abbrev sheafCR (X : Scheme.{0}) :
-    Sheaf (Opens.grothendieckTopology X : GrothendieckTopology (TopSite X).Obj) CommRingCat :=
+noncomputable abbrev sheafCR (X : Scheme.{0}) : Sheaf (topJ X) CommRingCat :=
   X.sheaf
 
 /-- `X.ringRealization`, seen over `sheafCR X`. -/
@@ -133,7 +154,8 @@ noncomputable def toLineBundle (L : X.Line) :
   sheaf := sheafOf L
   locallyTrivial x := by
     obtain ⟨u, hu⟩ := L.exists_frame x
-    obtain ⟨U, hxU, hU⟩ := hu.exists_regOn
+    obtain ⟨U', hxU, hU⟩ := hu.exists_regOn
+    let U : X.Opens := U'
     refine ⟨U, hxU, ?_⟩
     have hr : (U.ι.lineMap L).Reg (Units.map U.ι.rawMap.toMonoidHom u).val :=
       LineBundle.RegOn.pull_ι (U := U) hU

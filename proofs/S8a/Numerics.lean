@@ -123,7 +123,7 @@ def Kbig : ℝ :=
     b₅ * b₆
 
 theorem lhs_le (hk : k.Ok) {D : ℕ} (hD : 1 ≤ D) : k.lhs D ≤ k.Kbig * (D : ℝ) ^ 9 := by
-  set x : ℝ := D with hxdef
+  set x : ℝ := ((D : ℕ) : ℝ) with hxdef
   have hx : 1 ≤ x := by exact_mod_cast hD
   have hx0 : 0 ≤ x := by linarith
   have hlogx : log x ≤ x := log_le_self' hx0
@@ -309,6 +309,176 @@ theorem exists_D₀ (hk : k.Ok) : ∃ D₀ : ℕ, 1 ≤ D₀ ∧ ∀ D : ℕ, D�
   calc k.lhs D ≤ k.Kbig * (D : ℝ) ^ 9 := lhs_le hk hD1
     _ < (D : ℝ) * (D : ℝ) ^ 9 := mul_lt_mul_of_pos_right hK (by positivity)
     _ = (S₀ D : ℝ) := by simp [S₀]; ring
+
+theorem Hy_nonneg (hk : k.Ok) (D : ℕ) : 0 ≤ k.Hy D := by
+  unfold Hy
+  have := log_natCast_nonneg (k.Sn D)
+  have := hk.h₁
+  positivity
+
+theorem X_nonneg (hk : k.Ok) (D : ℕ) : 0 ≤ k.X D := by
+  unfold X
+  have := hk.CS
+  have := Hy_nonneg hk D
+  have := log_natCast_nonneg ((Lp D + 1) ^ (k.g + 1))
+  positivity
+
+/-- The decay factor of the extrapolation, for `R = c² S² D`. -/
+theorem decay_le (hk : k.Ok) {D : ℕ} (hD : 3 ≤ D) :
+    (k.c * k.Sn D / k.R D) ^ (S₀ D + 1) * (k.c * k.Sn D / S₀ D) ^ S₀ D ≤
+      exp (-(S₀ D : ℝ)) := by
+  have hD1 : 1 ≤ D := by omega
+  have hc : 0 < k.c := by linarith [hk.c]
+  have hS : (1 : ℝ) ≤ k.Sn D := by exact_mod_cast one_le_Sn hk hD1
+  have hS₀ : (1 : ℝ) ≤ S₀ D := by exact_mod_cast Nat.one_le_pow _ _ hD1
+  have hx : (3 : ℝ) ≤ D := by exact_mod_cast hD
+  have hR : 0 < k.R D := by unfold R; positivity
+  have hq : k.c * k.Sn D / k.R D ≤ 1 := by
+    rw [div_le_one hR]
+    unfold R
+    have h1 : k.c * k.Sn D ≤ k.c * k.Sn D * (k.c * k.Sn D * D) :=
+      le_mul_of_one_le_right (by positivity) (by nlinarith [hk.c])
+    nlinarith
+  have hq0 : 0 ≤ k.c * k.Sn D / k.R D := by positivity
+  have e : k.c * k.Sn D / k.R D * (k.c * k.Sn D / S₀ D) = 1 / (D * S₀ D) := by
+    unfold R
+    field_simp
+  have h3 : 1 / ((D : ℝ) * S₀ D) ≤ exp (-1) := by
+    rw [exp_neg, one_div]
+    gcongr
+    have := exp_one_lt_three
+    nlinarith
+  calc (k.c * k.Sn D / k.R D) ^ (S₀ D + 1) * (k.c * k.Sn D / S₀ D) ^ S₀ D
+      ≤ (k.c * k.Sn D / k.R D) ^ S₀ D * (k.c * k.Sn D / S₀ D) ^ S₀ D := by
+        gcongr
+        exact pow_le_pow_of_le_one hq0 hq (Nat.le_succ _)
+    _ = (1 / ((D : ℝ) * S₀ D)) ^ S₀ D := by rw [← mul_pow, e]
+    _ ≤ exp (-1) ^ S₀ D := pow_le_pow_left₀ (by positivity) h3 _
+    _ = exp (-(S₀ D : ℝ)) := by rw [← exp_nat_mul]; ring_nf
+
+/-- `B^(-1/(2g)) = R⁻¹` for `B = R^(2g)`. -/
+theorem rpow_pow_neg {R : ℝ} (hR : 0 < R) {g : ℕ} (hg : 1 ≤ g) :
+    (R ^ (2 * g)) ^ (-(1 / (2 * g : ℝ))) = R⁻¹ := by
+  rw [← Real.rpow_natCast, ← Real.rpow_mul hR.le]
+  have hg0 : (g : ℝ) ≠ 0 := by have : (1 : ℝ) ≤ g := by exact_mod_cast hg; linarith
+  rw [show ((2 * g : ℕ) : ℝ) * -(1 / (2 * g : ℝ)) = -1 by push_cast; field_simp,
+    Real.rpow_neg_one]
+
+/-- The size of the extrapolation radius. -/
+theorem one_le_R (hk : k.Ok) {D : ℕ} (hD : 1 ≤ D) : 1 ≤ k.R D := by
+  unfold R
+  have hS : (1 : ℝ) ≤ k.Sn D := by exact_mod_cast one_le_Sn hk hD
+  have hx : (1 : ℝ) ≤ D := by exact_mod_cast hD
+  have h1 : (1 : ℝ) ≤ k.c ^ 2 := by nlinarith [hk.c]
+  have h2 : (1 : ℝ) ≤ (k.Sn D : ℝ) ^ 2 := one_le_pow₀ hS
+  have := mul_le_mul h1 h2 zero_le_one (by positivity)
+  have := mul_le_mul this hx zero_le_one (by positivity)
+  simpa using this
+
+theorem cS_le_R (hk : k.Ok) {D : ℕ} (hD : 1 ≤ D) : k.c * k.Sn D ≤ k.R D := by
+  unfold R
+  have hS : (1 : ℝ) ≤ k.Sn D := by exact_mod_cast one_le_Sn hk hD
+  have hx : (1 : ℝ) ≤ D := by exact_mod_cast hD
+  have hc := hk.c
+  have : (1 : ℝ) ≤ k.c * k.Sn D * D := by
+    have := mul_le_mul (show (1 : ℝ) ≤ k.c by linarith) hS zero_le_one (by linarith)
+    nlinarith
+  nlinarith
+
+/-- `α = K₇ (g + 2)^(g+1)`, so that `S = α D^(6(g+1))`. -/
+def α : ℕ := k.K₇ * (k.g + 2) ^ (k.g + 1)
+
+def κ : ℕ := 6 * (k.g + 1) + (2 * (6 * (k.g + 1)) + 1) * (2 * k.g)
+
+def μ : ℕ := 6 * (2 * k.g + 1) + (2 * (6 * (k.g + 1)) + 1) * (2 * k.g)
+
+def Cbig : ℝ := k.α * (k.c ^ 2 * (k.α : ℝ) ^ 2) ^ (2 * k.g) +
+  k.K₇ * ((k.g : ℝ) + 2) ^ (2 * k.g + 1) * (k.c ^ 2 * (k.α : ℝ) ^ 2) ^ (2 * k.g)
+
+theorem Cbig_pos (hk : k.Ok) : 0 < k.Cbig := by
+  have hK : (1 : ℝ) ≤ k.K₇ := by exact_mod_cast hk.K₇
+  have hc := hk.c
+  have hα : (1 : ℝ) ≤ k.α := by
+    unfold α
+    push_cast
+    have : (1 : ℝ) ≤ ((k.g : ℝ) + 2) ^ (k.g + 1) := one_le_pow₀ (by linarith)
+    nlinarith
+  unfold Cbig
+  have : 0 < k.c ^ 2 * (k.α : ℝ) ^ 2 := by positivity
+  positivity
+
+theorem R_pow_eq (D : ℕ) : k.R D ^ (2 * k.g) =
+    (k.c ^ 2 * (k.α : ℝ) ^ 2) ^ (2 * k.g) * (D : ℝ) ^ ((2 * (6 * (k.g + 1)) + 1) * (2 * k.g)) := by
+  unfold R Sn α
+  push_cast
+  ring
+
+theorem Sn_eq (D : ℕ) : (k.Sn D : ℝ) = k.α * (D : ℝ) ^ (6 * (k.g + 1)) := by
+  unfold Sn α
+  push_cast
+  ring
+
+/-- The multiples used: `S R^(2g) ≤ C D^κ`. -/
+theorem mult_le (hk : k.Ok) (D : ℕ) : (k.Sn D : ℝ) * k.R D ^ (2 * k.g) ≤ k.Cbig * (D : ℝ) ^ k.κ := by
+  rw [Sn_eq, R_pow_eq]
+  have hc := hk.c
+  have e : (k.α : ℝ) * (D : ℝ) ^ (6 * (k.g + 1)) * ((k.c ^ 2 * (k.α : ℝ) ^ 2) ^ (2 * k.g) *
+      (D : ℝ) ^ ((2 * (6 * (k.g + 1)) + 1) * (2 * k.g))) =
+      k.α * (k.c ^ 2 * (k.α : ℝ) ^ 2) ^ (2 * k.g) * (D : ℝ) ^ k.κ := by
+    unfold κ
+    ring
+  rw [e]
+  unfold Cbig
+  have : 0 ≤ (k.K₇ : ℝ) * ((k.g : ℝ) + 2) ^ (2 * k.g + 1) * (k.c ^ 2 * (k.α : ℝ) ^ 2) ^ (2 * k.g) *
+      (D : ℝ) ^ k.κ := by positivity
+  nlinarith
+
+/-- The degree of the polynomial in the zero estimate. -/
+theorem Dp_le (D : ℕ) (hD : 1 ≤ D) :
+    (((k.g + 1) * Lp D + 1 : ℕ) : ℝ) ≤ ((k.g : ℝ) + 2) * (D : ℝ) ^ 6 := by
+  have : (1 : ℝ) ≤ (D : ℝ) ^ 6 := one_le_pow₀ (by exact_mod_cast hD)
+  simp only [Lp]
+  push_cast
+  nlinarith
+
+/-- The number of zeros needed by the zero estimate is at most `S`. -/
+theorem zeros_le (hk : k.Ok) {C₇ : ℝ} (hC₇ : C₇ ≤ k.K₇) (hC₇0 : 0 ≤ C₇) {D : ℕ}
+    (hD : 1 ≤ D) {s : ℕ} (hs : (s : ℝ) ≤ C₇ * (((k.g + 1) * Lp D + 1 : ℕ) : ℝ) ^ (k.g + 1)) :
+    s ≤ k.Sn D := by
+  have h1 := pow_le_pow_left₀ (by positivity) (Dp_le D hD) (k.g + 1)
+  have h2 : (s : ℝ) ≤ k.K₇ * (((k.g : ℝ) + 2) * (D : ℝ) ^ 6) ^ (k.g + 1) :=
+    hs.trans (mul_le_mul hC₇ h1 (by positivity) (by positivity))
+  have e : (k.K₇ : ℝ) * (((k.g : ℝ) + 2) * (D : ℝ) ^ 6) ^ (k.g + 1) = k.Sn D := by
+    unfold Sn
+    push_cast
+    ring
+  rw [e] at h2
+  exact_mod_cast h2
+
+/-- The order of the torsion point: `s₀ b ≤ C D^μ`. -/
+theorem order_le (hk : k.Ok) {C₇ : ℝ} (hC₇ : C₇ ≤ k.K₇) (hC₇0 : 0 ≤ C₇) {D : ℕ}
+    (hD : 1 ≤ D) {s₀ b : ℕ}
+    (hs : (s₀ : ℝ) ≤ C₇ * (((k.g + 1) * Lp D + 1 : ℕ) : ℝ) ^ (2 * k.g + 1))
+    (hb : (b : ℝ) ≤ k.R D ^ (2 * k.g)) : ((s₀ * b : ℕ) : ℝ) ≤ k.Cbig * (D : ℝ) ^ k.μ := by
+  have h1 := pow_le_pow_left₀ (by positivity) (Dp_le D hD) (2 * k.g + 1)
+  have h2 : (s₀ : ℝ) ≤ k.K₇ * (((k.g : ℝ) + 2) * (D : ℝ) ^ 6) ^ (2 * k.g + 1) :=
+    hs.trans (mul_le_mul hC₇ h1 (by positivity) (by positivity))
+  have h3 : ((s₀ * b : ℕ) : ℝ) ≤ k.K₇ * (((k.g : ℝ) + 2) * (D : ℝ) ^ 6) ^ (2 * k.g + 1) *
+      k.R D ^ (2 * k.g) := by
+    push_cast
+    exact mul_le_mul h2 hb (by positivity) (by positivity)
+  refine h3.trans ?_
+  rw [R_pow_eq]
+  have e : (k.K₇ : ℝ) * (((k.g : ℝ) + 2) * (D : ℝ) ^ 6) ^ (2 * k.g + 1) *
+      ((k.c ^ 2 * (k.α : ℝ) ^ 2) ^ (2 * k.g) * (D : ℝ) ^ ((2 * (6 * (k.g + 1)) + 1) * (2 * k.g))) =
+      k.K₇ * ((k.g : ℝ) + 2) ^ (2 * k.g + 1) * (k.c ^ 2 * (k.α : ℝ) ^ 2) ^ (2 * k.g) *
+        (D : ℝ) ^ k.μ := by
+    unfold μ
+    ring
+  rw [e]
+  unfold Cbig
+  have : 0 ≤ (k.α : ℝ) * (k.c ^ 2 * (k.α : ℝ) ^ 2) ^ (2 * k.g) * (D : ℝ) ^ k.μ := by positivity
+  nlinarith
 
 end Consts
 

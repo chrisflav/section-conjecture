@@ -430,7 +430,10 @@ theorem line_preimage_open (u : σ → ℂ) (hu : u ≠ 0) {U : Set (PS (Fin 2 �
         simp
       · funext k
         rcases k with ⟨k, i⟩
-        fin_cases k <;> simp [g, segre] <;> ring
+        fin_cases k
+        · simp [g, segre]
+        · simp [g, segre]
+          ring
     have hset : {z : ℂ | PS.mk (segre z u) (segre_ne_zero z hu) ∈
         {x : PS (Fin 2 × σ) | MvPolynomial.eval x.rep p ≠ 0}} = {z | f.eval z ≠ 0} := by
       ext z
@@ -523,7 +526,10 @@ theorem continuous_proj0 : Continuous (proj0 (σ := σ)) := by
   convert (isOpen_setOf_eval_ne_zero' hq).preimage continuous_subtype_val using 1
   ext P
   exact (eval_rep_mk_ne_zero_iff hp (v := fun i => (P : PS (Fin 2 × σ)).rep (0, i)) P.2).trans
-    (by rw [MvPolynomial.eval_rename]; rfl)
+    (by
+      show _ ↔ MvPolynomial.eval _ (MvPolynomial.rename _ p) ≠ 0
+      rw [MvPolynomial.eval_rename]
+      rfl)
 
 /-- The Segre rank-one condition `w₀ᵢ w₁ⱼ = w₀ⱼ w₁ᵢ`. -/
 def rankOne : Set (PS (Fin 2 × σ)) :=
@@ -564,28 +570,28 @@ theorem range_gaProdι :
       simp
       ring
   · rintro ⟨⟨⟨P, hP⟩, ⟨x, hx⟩, rfl⟩, hr⟩
-    set w := P.rep
+    change P ∈ rankOne at hr
+    change E.ι x = PS.mk _ hP at hx
+    change P ∈ Set.range E.gaProdι
     obtain ⟨i₀, hi₀⟩ := Function.ne_iff.mp hP
     simp only [Pi.zero_apply] at hi₀
-    set z := w (1, i₀) / w (0, i₀)
-    have hw : w = segre z (fun i => w (0, i)) := by
+    obtain ⟨z, hz⟩ : ∃ z, z = P.rep (1, i₀) / P.rep (0, i₀) := ⟨_, rfl⟩
+    have hw : P.rep = segre z (fun i => P.rep (0, i)) := by
       funext k
       rcases k with ⟨k, i⟩
       fin_cases k
       · simp [segre]
-      · have := hr i₀ i
-        simp only [segre, Fin.mk_one, one_ne_zero, ↓reduceIte, z]
-        field_simp
-        linear_combination this
+      · simp only [segre, Fin.mk_one, one_ne_zero, ↓reduceIte]
+        rw [hz, div_mul_eq_mul_div, eq_div_iff hi₀]
+        linear_combination hr i₀ i
     obtain ⟨μ, hμ⟩ := PS.exists_rep_eq_smul' hx.symm
     refine ⟨(z, x), ?_⟩
     rw [gaProdι_eq_mk]
     conv_rhs => rw [← PS.mk_rep' P]
     rw [PS.mk_eq_mk_iff']
-    refine ⟨μ⁻¹, ?_⟩
+    refine ⟨μ, ?_⟩
     simp only
-    rw [hμ, Units.smul_def μ, segre_smul, Units.smul_def, smul_smul, Units.inv_mul, one_smul]
-    exact hw.symm
+    rw [hμ, Units.smul_def, Units.smul_def, segre_smul, ← hw]
 
 theorem gaProdι_isLocallyClosed : IsLocallyClosed (Set.range E.gaProdι) := by
   rw [range_gaProdι]
