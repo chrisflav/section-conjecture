@@ -24,6 +24,7 @@ attribute [local instance] MvPolynomial.gradedAlgebra FractionRing.liftAlgebra
 
 open Masser.Hilbert
 
+set_option synthInstance.maxHeartbeats 200000 in
 /-- `prime_bounds` (upper bound only), with the Noether forms. -/
 theorem noether_upper {σ k : Type*} [Fintype σ] [Field k] [IsAlgClosed k] [CharZero k]
     (P : Ideal (MvPolynomial σ k)) (hP : P.IsPrime)
@@ -60,8 +61,11 @@ theorem noether_upper {σ k : Type*} [Fintype σ] [Field k] [IsAlgClosed k] [Cha
   rw [← finrank_Aν]
   refine finrank_le_of_scale θ hθ hu (Aν P ν) ν fun a ha => ?_
   have h1 : scaleQuot P hhom a = (2 : k) ^ ν • a := scaleQuot_of_mem P hhom ha
-  rw [Algebra.smul_def] at h1
-  exact h1
+  refine h1.trans ?_
+  obtain ⟨p, rfl⟩ := Ideal.Quotient.mk_surjective a
+  rw [← Ideal.Quotient.mk_algebraMap, ← map_mul, MvPolynomial.algebraMap_eq,
+    ← smul_eq_C_mul]
+  rfl
 
 variable {σ : Type} [Fintype σ]
 
@@ -71,10 +75,12 @@ open PS
 def vanishingIdeal (S : Set (PS σ)) : Ideal (MvPolynomial σ ℂ) :=
   Ideal.span {p | ∃ n, p.IsHomogeneous n ∧ ∀ x ∈ S, eval x.rep p = 0}
 
+omit [Fintype σ] in
 lemma mem_vanishing {S : Set (PS σ)} {ν : ℕ} {p : homogeneousSubmodule σ ℂ ν} :
     p ∈ vanishing S ν ↔ ∀ x ∈ S, eval x.rep (p : MvPolynomial σ ℂ) = 0 := by
   simp [vanishing, Submodule.mem_iInf, evalLin]
 
+omit [Fintype σ] in
 /-- Elements of `I(S)` vanish at all multiples of the representatives of points of `S`. -/
 lemma eval_smul_eq_zero {S : Set (PS σ)} {p : MvPolynomial σ ℂ} (hp : p ∈ vanishingIdeal S)
     {x : PS σ} (hx : x ∈ S) (c : ℂ) : eval (c • x.rep) p = 0 := by
@@ -84,14 +90,17 @@ lemma eval_smul_eq_zero {S : Set (PS σ)} {p : MvPolynomial σ ℂ} (hp : p ∈ 
       rw [eval_smul_of_isHomogeneous hq, hq0 x hx, mul_zero]
   exact this hp
 
+omit [Fintype σ] in
 lemma eval_eq_zero_of_mem {S : Set (PS σ)} {p : MvPolynomial σ ℂ} (hp : p ∈ vanishingIdeal S)
     {x : PS σ} (hx : x ∈ S) : eval x.rep p = 0 := by
   simpa using eval_smul_eq_zero hp hx 1
 
+omit [Fintype σ] in
 lemma mem_vanishingIdeal_of_isHomogeneous {S : Set (PS σ)} {p : MvPolynomial σ ℂ} {n : ℕ}
     (hp : p.IsHomogeneous n) (h : ∀ x ∈ S, eval x.rep p = 0) : p ∈ vanishingIdeal S :=
   Ideal.subset_span ⟨n, hp, h⟩
 
+omit [Fintype σ] in
 lemma hilbertFn_eq_hf (S : Set (PS σ)) : hilbertFn S = hf (vanishingIdeal S) := by
   funext ν
   have : homogPart (vanishingIdeal S) ν = vanishing S ν := by
@@ -101,14 +110,17 @@ lemma hilbertFn_eq_hf (S : Set (PS σ)) : hilbertFn S = hf (vanishingIdeal S) :=
       fun h => mem_vanishingIdeal_of_isHomogeneous p.2 h⟩
   rw [hilbertFn, hf, this]
 
+omit [Fintype σ] in
 lemma isHomogeneous_vanishingIdeal (S : Set (PS σ)) :
     (vanishingIdeal S).IsHomogeneous (homogeneousSubmodule σ ℂ) :=
   Ideal.homogeneous_span _ _ fun _ ⟨n, hn, _⟩ => ⟨n, (mem_homogeneousSubmodule n _).mpr hn⟩
 
+omit [Fintype σ] in
 lemma mem_zeroLocus_singleton {p : MvPolynomial σ ℂ} {x : PS σ} :
     x ∈ zeroLocus {p} ↔ eval x.rep p = 0 := by
   simp [zeroLocus]
 
+omit [Fintype σ] in
 lemma isClosed_zeroLocus_singleton {p : MvPolynomial σ ℂ} {n : ℕ} (hp : p.IsHomogeneous n) :
     IsClosed (zeroLocus {p}) := by
   rw [← isOpen_compl_iff]
@@ -121,10 +133,12 @@ lemma exists_rep_ne_zero (x : PS σ) : ∃ i, x.rep i ≠ 0 := by
   simp only [not_exists, not_not] at h
   exact Projectivization.rep_nonzero (show Projectivization ℂ (σ → ℂ) from x) (funext h)
 
+omit [Fintype σ] in
 lemma X_notMem_vanishingIdeal {S : Set (PS σ)} {x : PS σ} (hx : x ∈ S) {i : σ}
     (hi : x.rep i ≠ 0) : X i ∉ vanishingIdeal S := fun h =>
   hi (by simpa using eval_eq_zero_of_mem h hx)
 
+omit [Fintype σ] in
 lemma eval_eq_zero_of_mul {S : Set (PS σ)} (hS : IsPreirreducible S) {p q : MvPolynomial σ ℂ}
     {m n : ℕ} (hp : p.IsHomogeneous m) (hq : q.IsHomogeneous n) (hne : ¬S ⊆ zeroLocus {p})
     (h : ∀ x ∈ S, eval x.rep (p * q) = 0) : ∀ x ∈ S, eval x.rep q = 0 := by
@@ -183,7 +197,7 @@ theorem transcendental_mk {S : Set (PS σ)} (hS : IsIrreducible S) {p : MvPolyno
   have := isPrime_vanishingIdeal hS
   set A := MvPolynomial σ ℂ ⧸ vanishingIdeal S
   rintro ⟨f, hf0, hf⟩
-  rw [(IsAlgClosed.splits f).eq_prod_roots, map_mul, aeval_C, map_multiset_prod,
+  rw [(IsAlgClosed.splits f).eq_prod_roots, map_mul, Polynomial.aeval_C, map_multiset_prod,
     Multiset.map_map] at hf
   rcases mul_eq_zero.mp hf with h | h
   · exact hf0 (Polynomial.leadingCoeff_eq_zero.mp

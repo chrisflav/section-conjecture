@@ -102,8 +102,12 @@ theorem exists_abs_add_sub_le (hs : L.Generates s) :
   refine ⟨C, fun y z => ?_⟩
   have := hC (pt y z)
   rw [weilHeight_mul (prod A) hm hd, weilHeight_mul (prod A) ((h₁.mul h₁).mul h₂) hn,
-    weilHeight_mul (prod A) (h₁.mul h₁) h₂, weilHeight_mul (prod A) h₁ h₁, wh_add, wh_sub,
-    wh_p₁, wh_p₂, wh_neg] at this
+    weilHeight_mul (prod A) (h₁.mul h₁) h₂, weilHeight_mul (prod A) h₁ h₁] at this
+  have a1 := wh_add (s := s) y z
+  have a2 := wh_sub (s := s) y z
+  have a3 := wh_p₁ (s := s) y z
+  have a4 := wh_p₂ (s := s) y z
+  have a5 := wh_neg (s := s) y z
   rw [abs_le] at this ⊢
   constructor <;> linarith [this.1, this.2]
 

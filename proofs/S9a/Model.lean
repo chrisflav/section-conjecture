@@ -150,6 +150,18 @@ abbrev CPt : Type := (model A).pt (s₀ F)
 
 variable {A} {σ : Type} {L : A.sch.left.Line} {s : σ → A.sch.left.Raw}
 
+/-- The underlying point of `A` of a complex point. -/
+noncomputable def pv (x : CPt A) : A.sch.left.pt ℂ := x.val
+
+theorem pv_property (x : CPt A) : A.sch.hom.pt (pv x) = s₀ F := x.property
+
+theorem pv_injective : Function.Injective (pv (A := A)) := fun _ _ h => AGp.pt.ext h
+
+/-- A complex point from a point of `A` over `s₀`. -/
+noncomputable def ofPv (z : A.sch.left.pt ℂ) (hz : A.sch.hom.pt z = s₀ F) : CPt A := (model A).mkPt z hz
+
+theorem pv_ofPv (z : A.sch.left.pt ℂ) (hz : A.sch.hom.pt z = s₀ F) : pv (ofPv z hz) = z := rfl
+
 omit [FiniteDimensional ℚ F] in
 theorem coords_ne_zero (hs : L.Generates s) {K : Type} [Field K] (x : A.sch.left.pt K) :
     (fun i => x.eval (s i)) ≠ 0 := by
@@ -160,7 +172,7 @@ theorem coords_ne_zero (hs : L.Generates s) {K : Type} [Field K] (x : A.sch.left
 
 /-- The embedding of the complex points into `ℙ^σ(ℂ)`. -/
 noncomputable def embedPt (hs : L.Generates s) (x : CPt A) : PS σ :=
-  PS.mk (fun i => x.val.eval (s i)) (coords_ne_zero hs x.val)
+  PS.mk (fun i => (pv x).eval (s i)) (coords_ne_zero hs (pv x))
 
 omit [FiniteDimensional ℚ F] in
 theorem pt_eq_of_lift (hs : L.Generates s)
@@ -180,15 +192,15 @@ theorem embedPt_injective (hs : L.Generates s)
     Function.Injective (embedPt hs) := by
   intro x y h
   obtain ⟨a, ha⟩ := (ps_mk_eq_mk_iff _ _).mp h
-  have hx := hs.hasCoords.rep x.val
-  have hy : PSpace.Rep (hs.hom.pt y.val) (fun i => x.val.eval (s i)) :=
-    ha ▸ (hs.hasCoords.rep y.val).unit_smul a
-  have e : hs.hom.pt x.val = hs.hom.pt y.val := hx.unique hy
-  exact AGp.pt.ext (pt_eq_of_lift hs hi (x.property.trans y.property.symm) e)
+  have hx := hs.hasCoords.rep (pv x)
+  have hy : PSpace.Rep (hs.hom.pt (pv y)) (fun i => (pv x).eval (s i)) :=
+    ha ▸ (hs.hasCoords.rep (pv y)).unit_smul a
+  have e : hs.hom.pt (pv x) = hs.hom.pt (pv y) := hx.unique hy
+  exact pv_injective (pt_eq_of_lift hs hi ((pv_property x).trans (pv_property y).symm) e)
 
 theorem eval_embedPt_rep (hs : L.Generates s) {P : MvPolynomial σ ℂ} {n : ℕ}
     (hP : P.IsHomogeneous n) (x : CPt A) :
-    eval (embedPt hs x).rep P = 0 ↔ eval (fun i => x.val.eval (s i)) P = 0 :=
+    eval (embedPt hs x).rep P = 0 ↔ eval (fun i => (pv x).eval (s i)) P = 0 :=
   ps_eval_rep_eq_zero_iff hP rfl
 
 /-- The equations of the image, over `ℂ`. -/
@@ -209,7 +221,7 @@ theorem range_embedPt [Finite σ] (hs : L.Generates s)
     obtain ⟨n, hn⟩ := hq.1
     rw [eval_embedPt_rep hs (hn.map _), eval_map]
     have := (PSpace.Rep.exists_lift_iff A.sch.hom hs.hom (s₀ F)
-      (hs.hasCoords.rep x.val)).mp ⟨x.val, x.property, rfl⟩ q hq
+      (hs.hasCoords.rep (pv x))).mp ⟨pv x, pv_property x, rfl⟩ q hq
     rwa [Sp.toRingHom_pt] at this
   · intro hw
     have hv := ps_rep_ne_zero w
@@ -219,7 +231,7 @@ theorem range_embedPt [Finite σ] (hs : L.Generates s)
       (PSpace.rep_ofVec _ hu)).mpr fun q hq => by
         rw [Sp.toRingHom_pt, coe_eval₂Hom, ← eval_map]
         exact hw _ ⟨q, hq, rfl⟩
-    refine ⟨(model A).mkPt z hz, ?_⟩
+    refine ⟨ofPv z hz, ?_⟩
     have hz' := hs.hasCoords.rep z
     rw [hzy] at hz'
     obtain ⟨a, ha⟩ := (PSpace.rep_ofVec _ hu).exists_unit_smul hz'
@@ -240,7 +252,7 @@ theorem isIrreducible_range_embedPt (hs : L.Generates s) :
   rw [Ne, eval_embedPt_rep hs hP] at hx
   rw [Ne, eval_embedPt_rep hs hQ] at hy
   obtain ⟨z, hzP, hzQ⟩ := exists_eval_ne_zero_and (sft A) (φ₀ F) hs hP hQ ⟨x, hx⟩ ⟨y, hy⟩
-  refine ⟨embedPt hs ((model A).mkPt z.val z.property), ⟨_, rfl⟩, ?_, ?_⟩
+  refine ⟨embedPt hs (ofPv z.val z.property), ⟨_, rfl⟩, ?_, ?_⟩
   · rw [Ne, eval_embedPt_rep hs hP]
     exact hzP
   · rw [Ne, eval_embedPt_rep hs hQ]

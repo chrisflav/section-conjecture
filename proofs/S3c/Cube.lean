@@ -46,7 +46,6 @@ theorem exists_abs_two_nsmul_le (hs : L.Generates s) :
   have := hC y
   rw [weilHeight_mul A ((hs.mul hs).mul hs) hi, weilHeight_mul A (hs.mul hs) hs,
     weilHeight_mul A hs hs] at this
-  simp only [weilHeight_pull'] at this
   have e2 : (Additive.ofMul (Additive.toMul (A.map F̄.val y) ≫ (𝟙 A.sch * 𝟙 A.sch)) :
       A.Point ℂ_[p]) = 2 • A.map F̄.val y := by
     rw [MonObj.comp_mul, Category.comp_id]
@@ -55,7 +54,13 @@ theorem exists_abs_two_nsmul_le (hs : L.Generates s) :
       A.Point ℂ_[p]) = -A.map F̄.val y := by
     rw [GrpObj.inv_eq_inv, GrpObj.comp_inv, Category.comp_id]
     rfl
-  rw [e2, ei] at this
+  have a1 : AV.weilHeight (fun i => (𝟙 A.sch * 𝟙 A.sch).left.rawMap (s i)) (A.map F̄.val y) =
+      AV.weilHeight s (2 • A.map F̄.val y) := by
+    rw [weilHeight_pull', e2]
+    rfl
+  have a2 : AV.weilHeight (fun i => (GrpObj.inv : A.sch ⟶ A.sch).left.rawMap (s i))
+      (A.map F̄.val y) = AV.weilHeight s (-A.map F̄.val y) := by
+    rw [weilHeight_pull', ei]
   rw [abs_le] at this ⊢
   constructor <;> linarith [this.1, this.2]
 
