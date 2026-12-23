@@ -1,3 +1,4 @@
+import assembled.S4.GEq
 import assembled.S5.Coordinates.Ideal
 
 /-!

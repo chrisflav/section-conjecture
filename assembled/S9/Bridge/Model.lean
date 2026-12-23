@@ -168,7 +168,7 @@ theorem range_embedPt [Finite σ] (hs : L.Generates s)
   constructor
   · rintro ⟨x, rfl⟩ _ ⟨q, hq, rfl⟩
     obtain ⟨n, hn⟩ := hq.1
-    rw [eval_embedPt_rep hs (hn.map _), eval_map]
+    rw [eval_embedPt_rep hs (hn.map _), MvPolynomial.eval_map]
     have := (PSpace.Rep.exists_lift_iff A.sch.hom hs.hom (s₀ F)
       (hs.hasCoords.rep (pv x))).mp ⟨pv x, pv_property x, rfl⟩ q hq
     rwa [Sp.toRingHom_pt] at this
@@ -178,7 +178,7 @@ theorem range_embedPt [Finite σ] (hs : L.Generates s)
     have hu : PSpace.Unimod w.rep := PSpace.unimod_of_isUnit (isUnit_iff_ne_zero.mpr hi')
     obtain ⟨z, hz, hzy⟩ := (PSpace.Rep.exists_lift_iff A.sch.hom hs.hom (s₀ F)
       (PSpace.rep_ofVec _ hu)).mpr fun q hq => by
-        rw [Sp.toRingHom_pt, coe_eval₂Hom, ← eval_map]
+        rw [Sp.toRingHom_pt, coe_eval₂Hom, ← MvPolynomial.eval_map]
         exact hw _ ⟨q, hq, rfl⟩
     refine ⟨ofPv z hz, ?_⟩
     have hz' := hs.hasCoords.rep z

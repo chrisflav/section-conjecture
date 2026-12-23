@@ -259,7 +259,7 @@ theorem exists_negLaw [Finite σ] (hs : L.Generates s)
     obtain ⟨a, ha⟩ := PS.exists_rep_eq_smul (v := fun i => (pv x).eval (s i))
       (x := embedPt hs x) rfl
     refine ⟨(a : ℂ) ^ d, pow_ne_zero _ a.ne_zero, fun j k => ?_⟩
-    rw [ha, Units.smul_def, eval_smul_of_isHomogeneous ((hG j k).map _), eval_map,
+    rw [ha, Units.smul_def, eval_smul_of_isHomogeneous ((hG j k).map _), MvPolynomial.eval_map,
       Scheme.pt.eval_polyRaw, pv_property, Sp.toRingHom_pt]
     rfl
   have hneg : ∀ x : CPt A, (fun k => (pv x).eval
@@ -335,7 +335,6 @@ theorem isAlgPt_embedPt_toC (hs : L.Generates s) (y : A.Point F̄) :
   ⟨_, coords_ne_zero hs (pv (toC y)), fun i => by rw [eval_toC]; exact isAlgebraic_embed _,
     rfl⟩
 
-omit [FiniteDimensional ℚ F] in
 theorem exists_toC_of_isAlgPt [Finite σ] (hs : L.Generates s)
     (hi : IsClosedImmersion (prod.lift A.sch.hom hs.hom)) {P : CPt A}
     (hP : PS.IsAlgPt (embedPt hs P)) : ∃ y, toC y = P := by
@@ -355,7 +354,7 @@ theorem exists_toC_of_isAlgPt [Finite σ] (hs : L.Generates s)
       rw [Sp.toRingHom_pt, coe_eval₂Hom, eval₂_comp_left, map_zero]
       have hq' := hmem _ ⟨q, hq, rfl⟩
       obtain ⟨n, hn⟩ := hq.1
-      rw [← hvP, PS.eval_rep_eq_zero_iff (hn.map _) rfl, eval_map] at hq'
+      rw [← hvP, PS.eval_rep_eq_zero_iff (hn.map _) rfl, MvPolynomial.eval_map] at hq'
       convert hq' using 2
       funext i
       exact hv' i

@@ -280,10 +280,6 @@ theorem exists_uniformization (E : ProjGroup σ) (hE : E.HasModel) :
   obtain ⟨U, -⟩ := exists_uniformization_of_model E A hA s ht e he
   exact ⟨U⟩
 
-theorem Uniformization.g_eq {E : ProjGroup σ} (U : Uniformization E) :
-    U.g = PS.dim (Set.range E.ι) := by
-  sorry
-
 end
 
 end Masser

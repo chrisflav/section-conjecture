@@ -37,7 +37,7 @@ DROP = [
     ('S9/Bridge', ['weilHeight_map']),
 ]
 
-S7 = ['S4/GEq/Periodic', 'S4/GEq/Upper', 'S7/Subgroups/Basic', 'S7/Subgroups/Elimination', 'S7/Subgroups',
+S7 = ['S4/GEq/Periodic', 'S4/GEq/Upper', 'S4/GEq/Lower', 'S4/GEq/Analytic', 'S4/GEq', 'S7/Subgroups/Basic', 'S7/Subgroups/Elimination', 'S7/Subgroups',
       'S7/Philippon/Translate', 'S7/Philippon/Hilbert', 'S7/Philippon/Components',
       'S7/Philippon', 'S7/Special/Segre', 'S7/Special/Dim', 'S7/Special']
 S8 = ['S8/Core/' + n for n in ['Heights', 'Points', 'Arith', 'Denominator', 'Siegel',
@@ -56,9 +56,10 @@ RENAME += [(['S7/Subgroups/Basic', 'S7/Subgroups'], n + "'", 'PS.' + n, [])
 RENAME += [(S8, n, 'PS.' + n, ['S8a.', 'PS.'])
            for n in ['rep_ne_zero', 'mk_eq_mk_iff', 'exists_rep_eq_smul']]
 RENAME += [(S8, n, n, ['S8a.']) for n in S0_SCALING]
-RENAME += [(['S5/Coordinates/Ideal', 'S5/Coordinates/Coords'], n, 'PS.' + n, ['S5b.', 'PS.'])
+RENAME += [(['S5/Coordinates/Ideal', 'S5/Coordinates/Coords', 'S4/GEq/Lower'], n, 'PS.' + n,
+             ['S5b.', 'PS.'])
            for n in S5_IDEAL]
-RENAME += [(['S5/Coordinates/Ideal', 'S5/Coordinates/Coords'], 'eval_eq_zero_of_mem',
+RENAME += [(['S5/Coordinates/Ideal', 'S5/Coordinates/Coords', 'S4/GEq/Lower'], 'eval_eq_zero_of_mem',
             'PS.eval_eq_zero_of_mem_vanishingIdeal', ['S5b.'])]
 RENAME += [(S7, n, 'PS.' + n, ['S7b.', 'PS.']) for n in ['mem_vanishing', 'vanishing_anti']]
 RENAME += [(S7, n, 'S6b.' + n, ['S7b.', 'S6b.']) for n in S6B]

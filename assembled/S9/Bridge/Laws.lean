@@ -228,7 +228,7 @@ theorem eval_bind₁_seg {S : Type} [CommSemiring S] (φ : R →+* S) (G : MvPol
     (u : σ → S) (v : τ → S) :
     eval (Sum.elim u v) (map φ (bind₁ (seg (R := R)) G)) =
       eval₂ φ (fun ij => u ij.1 * v ij.2) G := by
-  rw [eval_map, ← coe_eval₂Hom, eval₂Hom_bind₁, coe_eval₂Hom]
+  rw [MvPolynomial.eval_map, ← coe_eval₂Hom, eval₂Hom_bind₁, coe_eval₂Hom]
   congr 1
   funext ij
   simp [seg]

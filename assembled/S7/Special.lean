@@ -1,3 +1,4 @@
+import assembled.S4.GEq
 import assembled.S7.Philippon
 import assembled.S7.Subgroups
 import assembled.S5.Coordinates

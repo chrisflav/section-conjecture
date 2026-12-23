@@ -93,6 +93,7 @@ def Ψ (Λ : QLaw E) (Ν : QNeg E) (P₀ : σ → MvPolynomial σ ℂ) (v : σ �
   Λ.spec ι'.1 v ι'.2.1 * Λ.pull ι'.1 v (P₀ ι'.2.2.1) * C (u₂ ι'.2.2.2.2.1) *
     bind₁ (fun k => Λ.pull ι'.1 v (P₀ k)) (Λ.spec ι'.2.2.2.2.2 u₂ i)
 
+include hPh in
 theorem isHomogeneous_Ψ (Λ : QLaw E) (Ν : QNeg E) (v : σ → ℂ) (ι' : Idx Λ Ν) (i : σ) :
     (Ψ Λ Ν P₀ v ι' i).IsHomogeneous (Λ.a + Λ.a * e + 0 + Λ.a * e * Λ.a) := by
   refine (((Λ.isHomogeneous_spec _ v _).mul (Λ.isHomogeneous_pull _ v (hPh _))).mul
@@ -106,12 +107,15 @@ theorem eval_Ψ (Λ : QLaw E) (Ν : QNeg E) (v w : σ → ℂ) (ι' : Idx Λ Ν)
         (fun i => eval (ev P₀ v) (Ν.N ι'.2.2.2.1 i)) ι'.2.2.2.2.1) •
         Λ.vec ι'.2.2.2.2.2 (ev P₀ (Λ.vec ι'.1 w v))
           (fun i => eval (ev P₀ v) (Ν.N ι'.2.2.2.1 i)) := by
+  have hev : ev (fun k => Λ.pull ι'.1 v (P₀ k)) w = ev P₀ (Λ.vec ι'.1 w v) := by
+    funext k
+    simp only [ev]
+    exact Λ.eval_pull' ι'.1 v (P₀ k) w
   funext i
-  simp only [Ψ, map_mul, eval_C, Pi.smul_apply, smul_eq_mul]
-  rw [Λ.eval_spec, Λ.eval_pull', ← aeval_eq_eval, aeval_bind₁]
-  simp only [aeval_eq_eval, Λ.eval_pull', QLaw.vec, ev]
-  rfl
+  simp only [Ψ, map_mul, eval_C, Pi.smul_apply, smul_eq_mul, Λ.eval_spec, Λ.eval_pull',
+    eval_bind₁_ev, hev, ev, QLaw.vec]
 
+include hPa in
 theorem Ψ_mem_polyIn (Λ : QLaw E) (Ν : QNeg E) {v : σ → ℂ} (hv : ∀ k, v k ∈ alg)
     (ι' : Idx Λ Ν) (i : σ) : Ψ Λ Ν P₀ v ι' i ∈ polyIn σ alg := by
   have hu₂ : ∀ i, eval (ev P₀ v) (Ν.N ι'.2.2.2.1 i) ∈ alg := fun i =>
@@ -161,7 +165,7 @@ theorem mk_Ψ (Λ : QLaw E) (Ν : QNeg E) {x₀ : E.G} (hx₀ : IsGeneric E alg 
   rw [map_add, AddSubgroup.coe_add]
   abel
 
-include hE hQ hHQ hKQ hsup hf hPa hPh he in
+include hE hQ hPh in
 /-- Every point lies in the domain of the forms attached to some algebraic point of `U`. -/
 theorem exists_Ψ_ne {x₀ : E.G} (hgood : Good f P₀ x₀) (x : E.G) :
     ∃ b : E.G, PS.IsAlgPt (E.ι b) ∧ InU P₀ b ∧ InU P₀ (x + b) := by
@@ -169,6 +173,7 @@ theorem exists_Ψ_ne {x₀ : E.G} (hgood : Good f P₀ x₀) (x : E.G) :
   obtain ⟨b, hb, hqb⟩ := exists_isAlgPt_ne hE hQ hqh hq0
   exact ⟨b, hb, hqU b hqb⟩
 
+include hPh in
 theorem exists_Ψ_ne' (Λ : QLaw E) (Ν : QNeg E) (hG : ∀ z, InU P₀ z → Good f P₀ z) {b : E.G}
     {v : σ → ℂ} {hv : v ≠ 0} (hvb : PS.mk v hv = E.ι b) (hb : InU P₀ b) {x : E.G}
     (hxb : InU P₀ (x + b)) :
@@ -217,22 +222,21 @@ theorem isAlgHom_projection (E : ProjGroup σ) (hE : E.IsAbelian) (hQ : E.IsDefi
   obtain ⟨Ν⟩ : Nonempty (QNeg E) := ⟨qneg hQ⟩
   set B := {b : E.G // PS.IsAlgPt (E.ι b) ∧ InU P₀ b}
   choose v hv hva hvb using fun b : B => b.2.1
-  letI := S7b.zariski E
+  let _ : TopologicalSpace E.G := S7b.zariski E
   have : TopologicalSpace.NoetherianSpace E.G := S7b.noetherianSpace_zariski
   have hopen : ∀ b : B, IsOpen {x : E.G | InU P₀ (x + b.1)} := by
     intro b
     have : {x : E.G | InU P₀ (x + b.1)} = (fun x => x + b.1) ⁻¹' (E.ι ⁻¹'
         ⋃ k, {p : PS σ | eval p.rep (P₀ k) ≠ 0}) := by
       ext x
-      simp only [Set.mem_setOf_eq, Set.mem_preimage, Set.mem_iUnion, InU, ev, Function.ne_iff,
+      simp only [Set.mem_ofPred_eq, Set.mem_preimage, Set.mem_iUnion, InU, ev, Function.ne_iff,
         Pi.zero_apply]
     rw [this]
     exact (S7b.continuous_add_right b.1).isOpen_preimage _ (S7b.continuous_ι.isOpen_preimage _
       (isOpen_iUnion fun k => PS.isOpen_setOf_eval_ne_zero (hPh k)))
   have hcov : Set.univ ⊆ ⋃ b : B, {x : E.G | InU P₀ (x + b.1)} := by
     intro x _
-    obtain ⟨b, hb, hbU, hxb⟩ := exists_Ψ_ne hE hQ hHc hHi hKc hKi hHQ hKQ hsup hf hPa hPh he
-      hgood x
+    obtain ⟨b, hb, hbU, hxb⟩ := exists_Ψ_ne hE hQ hPh hgood x
     exact Set.mem_iUnion.mpr ⟨⟨b, hb, hbU⟩, hxb⟩
   obtain ⟨T, hT⟩ := (TopologicalSpace.NoetherianSpace.isCompact Set.univ).elim_finite_subcover
     _ hopen hcov
