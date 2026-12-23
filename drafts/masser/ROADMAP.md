@@ -12,13 +12,46 @@ Goal: prove the six sorried standard results of task (a), with the same statemen
 The scaffold is `drafts/masser/Scaffold/` (module prefix `masser.Scaffold`). Each file holds
 the exact deliverables of one stage. Theorems are `sorry` and definitions are real.
 `Scaffold/S9/Final.lean` proves the six targets from the stage deliverables, with no
-further `sorry`. `Scaffold/S1/Schwarz.lean` is already fully proved.
+further `sorry`. Stages S1 and S2a/S2b are already fully proved in the scaffold.
 
 Build: `drafts/masser/bin/build-scaffold` compiles everything in order and writes `.olean`
 files to `drafts/masser/.olean`. It goes through the shared leanslot limiter.
 `FROM=masser/Scaffold/S4/Box drafts/masser/bin/build-scaffold` resumes the build from a
 given file. A single file: `drafts/masser/bin/mslot drafts/masser/Scaffold/X/Y.lean`.
 Task (a)'s `drafts/nt/NeronTate.lean` is compiled as module `nt.NeronTate`.
+
+## Package status (2026-12-23)
+
+Proofs of a stage go to `drafts/masser/Proofs/<Stage>.lean`, or, for agents that cannot
+write under `drafts/`, to `wt/wip/proofs/<Stage>/` in the backup worktree
+(`/home/christian/.claude/jobs/761fbc8e/tmp/wt`, pushed to the fork branch `wip/masser`).
+Proofs keep the scaffold's exact statements. Only the scaffold owner edits `Scaffold/`.
+Proposed statement changes go through the coordinator.
+
+| package | stage | status |
+|---|---|---|
+| — | S1a Schwarz | **done** (`Analysis.lean`, mirrored in `Scaffold/S1/Schwarz.lean`) |
+| P1 | S1b, S1c | **done** (`Analysis.lean`; `Scaffold/S1/Interpolation.lean`, `Grid.lean`) |
+| P2 | S2a, S2b | **done** (`Arithmetic.lean`; `Scaffold/S2/Liouville.lean`, `Siegel.lean`). S2b now needs `0 ≤ H`. |
+| P3–P6 | S2c, S3d, S5a, S4b | assigned |
+| P7–P8 | S0 API, S3b | assigned |
+| P9 | S6a | assigned |
+| P17 | S8a (after verifying S7b/S8a) | assigned; S7b/S8a verified, changes applied (below) |
+| others | — | open |
+
+Scaffold changes from the verification (2026-12-23):
+1. S0: `IsLocalLaw`/`IsLocalMap` are now *complete systems*: some tuple is nonzero at
+   every point, and *every* nonzero tuple represents the value. The old existential form
+   allowed non-algebraic group laws (verifier's counterexample with a swap on a sparse
+   set), under which S7b and S4a are false.
+2. S7b's docstring: Philippon 1986 Thm 2.1 with `T = 0`; not Masser's Lemma 1.
+3. S7c is proved from S7b directly. Masser's Lemma 2 and Lemma 4's Bézout count are
+   dropped. S7a is now `ProjGroup.gaProd` (Segre `𝔾_a × E`, real definition) plus the
+   structure lemma `eq_prod_of_infinite_fst` and the dimension/degree of `ℂ × B`. S6b
+   gains `sum_deg_components_le_deg` and `card_le_deg`.
+4. S5b′: `exists_independent_coords` takes the denominator `ℓ₀` as input.
+5. S0 gains `exists_ratios_nsmul_subset` / `exists_degree_nsmul_le`: the ratios of `mP`
+   lie in `K₀(ratios of P)` (degree comparison of S8a).
 
 ## Proof chosen
 
@@ -35,8 +68,9 @@ Its only input is that the multiples `mP` have bounded height. S8c gets that bou
 ## DAG
 
 ```
-S0 ──┬─────────────► S6a ─► S6b ─► S7a ─► S7b ─┐
-     │                  └─► S4a ─┬─► S4b        ├─► S7c ─┐
+S0 ──┬─────────────► S6a ─► S6b ─┬─► S7b ──────┐
+     │                  │         └─► S7a ──────┼─► S7c ─┐
+     │                  └─► S4a ─┬─► S4b        │        │
      │                           └─► S5b ───────┘        │
 S1a ─► S1b ─► S1c ───────────────────────────────────────┤
 S2a, S2b, S2c (independent) ─────────────────────────────┼─► S8a ─┐
@@ -61,21 +95,23 @@ Definitions (real, in `Scaffold/S0/Embedded.lean`): `PS σ` (complex projective 
 with the Zariski topology), `PS.rep/mk/zeroLocus/CutOut/IsComponentOf`, `PS.IsAlgPt`,
 `PS.height` (openai/math `Arith.projectiveHeight`), `PS.degree`, `PS.lin`, `IsLocalLaw`,
 `IsLocalMap`, `ProjGroup` and `ProjGroup.IsAbelian/IsAlgSubgroup/DefinedIn/IsSimple/
-IsDefinedOverQbar/IsAlgHom`. Remaining work is API: `zeroLocus` of homogeneous
+IsDefinedOverQbar/IsAlgHom`. The laws are complete systems: every nonvanishing tuple
+represents the value. Deliverables: `exists_ratios_nsmul_subset`, `exists_degree_nsmul_le`
+(fields of definition of `mP`). Remaining work is API: `zeroLocus` of homogeneous
 polynomials does not depend on the representative, `zeroLocus` sets are exactly the
 closed sets, and algebraic points form a subgroup when the variety is over `ℚ̄`.
 Ref.: Masser–Wüstholz, Invent. Math. 64 (1981) §1; Lange–Ruppert, Invent. Math. 79 (1985).
 
 ### S1. Complex analysis — `SectionConjecture/Masser/Analysis/`
 - S1a `Schwarz.lean`. **Done** (`norm_le_of_zeros`, `norm_le_of_iteratedDeriv_eq_zero`).
-- S1b `norm_le_of_small_values` (0.5–1k): Lagrange interpolation at `0..N` plus S1a.
-- S1c `norm_le_of_grid` (1–2k), Masser Lemma 10: induction on `t` using S1a and S1b.
+- S1b `norm_le_of_small_values`. **Done** (Lagrange interpolation at `0..N` plus S1a).
+- S1c `norm_le_of_grid`, Masser Lemma 10. **Done**, with `c = 576` (induction on `t`).
   Masser cites Waldschmidt, Astérisque 69–70 (1979), Prop. 7.2.1, which has a misprint.
 
 ### S2. Arithmetic — `SectionConjecture/Masser/Arithmetic/`
-- S2a `neg_mul_height_le_log_norm` (0.3k): Liouville. Use `h(α⁻¹) = h(α)` and
-  `Arith.Emb.abv_le`. Ref. Bombieri–Gubler, Prop. 1.5.15.
-- S2b `exists_int_solution` (1–2k): Siegel's lemma in height form, Masser Lemma 6 /
+- S2a `neg_mul_height_le_log_norm`. **Done** (from `Arith.le_norm_map`).
+- S2b `exists_int_solution`. **Done**, with `C = 4` and the added hypothesis `0 ≤ H`
+  (without it the statement fails for empty `I`). Siegel's lemma in height form, Masser Lemma 6 /
   Anderson–Masser, Math. Z. 174 (1980), Prop. p. 32. Clear denominators with
   `Arith.exists_nat_denom`, then apply openai/math `Shared.conjugate_siegel` (built,
   fully proved, and independent of the discriminant).
@@ -106,25 +142,30 @@ Ref.: Masser–Wüstholz, Invent. Math. 64 (1981) §1; Lange–Ruppert, Invent. 
 
 ### S5. Auxiliary algebra — `SectionConjecture/Masser/Auxiliary/`
 - S5a `exists_poly_of_cartesian` (0.3–0.6k): Masser Lemma 5.
-- S5b `exists_independent_coords` (1–2k): graded Noether normalization with integer
-  forms (Eisenbud Thm 13.3).
+- S5b′ `exists_independent_coords` (1–2k): for a given `ℓ₀` not vanishing identically,
+  integer forms `ℓ₁..ℓ_g` with `ℓᵢ/ℓ₀` algebraically independent; graded Noether
+  normalization with integer forms (Eisenbud Thm 13.3).
 
 ### S6. Hilbert functions and Bézout — `SectionConjecture/Masser/Bezout/`
 - S6a `PS.hilbertFn/dim/deg` (real definitions) with `exists_hilbertPoly`,
   `exists_deg_eq`, `hilbertFn_closure`, `hilbertFn_le` (Chardin, Bull. SMF 117
   (1989)), `choose_le_hilbertFn`, `dim_inter_lt` (4–8k). Ref. Hartshorne I.7.
 - S6b `sum_deg_components_le` (5–10k): Masser Lemma 3 = Masser–Wüstholz 1983 Ch. 2
-  Thm II; Fulton Ex. 8.4.6; Heintz 1983 Thm 1.
+  Thm II; Fulton Ex. 8.4.6; Heintz 1983 Thm 1. Also `sum_deg_components_le_deg`,
+  `card_le_deg` (0.5–1k): additivity of degree over top-dimensional components.
 These are general and reusable, with nothing specific to Masser.
 
 ### S7. Zero estimates — `SectionConjecture/Masser/ZeroEstimate/`
-- S7a `exists_algSubgroup_between` (Masser Lemma 2; 2–4k). Still TODO, and designable
-  now: `ProjGroup.gaProd` (`𝔾_a × E` via Segre, 1–2k) and Masser Lemma 4 (Kolchin,
-  Amer. J. Math. 90 (1968); 2–3k).
+- S7a (2–4k): `ProjGroup.gaProd` (`𝔾_a × E` via Segre; the definition is real, its
+  five structure obligations are sorried theorems), the structure lemma
+  `eq_prod_of_infinite_fst` (Kolchin, Amer. J. Math. 90 (1968)), `dim_gaProd_prod`,
+  `card_le_deg_gaProd_prod`. Masser's Lemma 2 is no longer needed.
 - S7b `zero_estimate` (15–30k): Philippon, Bull. SMF 114 (1986), Thm 2.1, without
-  multiplicities. Also Masser–Wüstholz, Invent. Math. 64 (1981); Waldschmidt,
-  *Diophantine Approximation on Linear Algebraic Groups*, Thm 5.1 and Ch. 8. **Main risk.**
-- S7c `special_zero_estimate` (2–4k): Masser 1984 §2 Proposition (pp. 159–160).
+  multiplicities (`T = 0`). Not Masser's Lemma 1 (the progression form of Masser–Wüstholz
+  1981/83). Complete proof also in Waldschmidt, *Diophantine Approximation on Linear
+  Algebraic Groups*, Thm 5.1 and Ch. 8. **Main risk.**
+- S7c `special_zero_estimate` (2–4k): Masser 1984 §2 Proposition, proved from S7b on
+  `𝔾_a × E` with `Σ = {s(1, P) : s ≤ S₁}` and S7a (sketch in `Scaffold/S7/Special.lean`).
 
 ### S8. Masser's argument — `SectionConjecture/Masser/Main/`
 - S8a `masser_core` (4–8k): Masser §4. Parameters (4)–(11); Stewart's trick (S4b);
@@ -144,11 +185,8 @@ S3c and S8b are large but run in parallel with it.
 
 ## Interface risks
 
-- S7b: the inequality is Philippon's Thm 2.1 converted to `PS.deg`/`PS.dim`, with the
-  constant absorbing `deg G`. Check it against Philippon before starting, and adjust the
-  scaffold statement if needed.
-- S8a: the hypothesis "the heights of `mP` are `≤ c₀` for `m ≤ C D^κ`" replaces Masser's
-  (12)–(13). Check that §4 uses `q` nowhere else. It appears to use it only through (13).
+- S7b and S8a: checked by the verifier (2026-12-23). S7b is correct once the laws are
+  complete systems; S8a and S9/Final are correct as stated.
 - S0 `ProjGroup.negLaw`/`addLaw` use one fixed representative `rep`. That is harmless
   for bihomogeneous laws, but an API lemma should prove independence of the representative.
 - S2b, S1b, S1c: the constants are explicit but generous. Weaken them if a proof needs it.

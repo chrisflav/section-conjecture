@@ -1,4 +1,5 @@
-import OAI.NumberTheory.Transcendence.Arith.AlgHeight.Basic
+import OAI.NumberTheory.Transcendence.Basic
+import OAI.NumberTheory.Transcendence.Arith.AlgHeight.Operations
 import Mathlib.FieldTheory.Minpoly.Basic
 
 /-!
@@ -17,8 +18,21 @@ namespace Masser
 
 open OAI.NumberTheory.Transcendence
 
+/-- **Liouville's inequality.** -/
 theorem neg_mul_height_le_log_norm {α : ℂ} (hα : IsAlgebraic ℚ α) (h0 : α ≠ 0) :
     -((minpoly ℚ α).natDegree : ℝ) * Arith.height α ≤ Real.log ‖α‖ := by
-  sorry
+  have hmem : α ∈ qbar := mem_algebraicClosure_iff.mpr hα
+  set β : qbar := ⟨α, hmem⟩
+  have hβ0 : β ≠ 0 := fun h => h0 (congrArg Subtype.val h)
+  have h := Arith.le_norm_map (qbar.val : qbar →+* ℂ) hβ0
+  have hval : (qbar.val : qbar →+* ℂ) β = α := rfl
+  have hh : Arith.height β = Arith.height α := by
+    rw [← Arith.height_map (qbar.val : qbar →+* ℂ) β, hval]
+  have hm : minpoly ℚ β = minpoly ℚ α := by
+    rw [← minpoly.algHom_eq qbar.val qbar.val.injective β]
+    rfl
+  rw [hval, hh, hm] at h
+  rw [neg_mul]
+  exact (Real.le_log_iff_exp_le (norm_pos_iff.mpr h0)).mpr h
 
 end Masser

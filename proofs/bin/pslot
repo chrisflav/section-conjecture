@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# pslot FILE [SECONDS]: like drafts/masser/bin/mslot, for files under wt/wip/proofs.
+# Module names are relative to wt/wip, e.g. proofs/S6a/Monomial.lean is
+# `proofs.S6a.Monomial`. Imports `masser.Scaffold.*` from drafts/masser/.olean.
+# Writes .olean files to tmp/olean-wip (outside the worktree). Uses the shared leanslot locks.
+set -o pipefail
+D=/home/christian/.claude/jobs/761fbc8e/tmp
+ROOT=$D/wt/wip
+OUT=$D/olean-wip
+SCAF=$D/drafts/masser/.olean
+f="$(realpath "$1")"; t="${2:-900}"
+rel="${f#$ROOT/}"; o="$OUT/${rel%.lean}.olean"; mkdir -p "$(dirname "$o")"
+while :; do
+  for i in 1 2; do
+    exec 9>"$D/bin/slot$i"
+    if flock -n 9; then
+      cd $D/sc
+      LP="$(lake env printenv LEAN_PATH 2>/dev/null)"
+      LEAN_NUM_THREADS=2 timeout "$t" nice -n 10 \
+        lake env env LEAN_PATH="$OUT:$SCAF:$LP" lean -R "$ROOT" -o "$o" "$f" 2>&1 \
+        | grep -v 'has local changes'
+      exit "${PIPESTATUS[0]}"
+    fi
+  done
+  sleep 1
+done

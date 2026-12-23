@@ -83,23 +83,29 @@ def lin (ℓ : σ → ℤ) [Fintype σ] (x : PS σ) : ℂ := ∑ i, (ℓ i : ℂ
 
 end PS
 
-/-- Bihomogeneous polynomial tuples `E j` give a map `X × Y ⇢ ℙ^σ` on the open set where
-they do not all vanish; `P` restricts the coefficients (e.g. to algebraic numbers). -/
+/-- A complete system of bihomogeneous laws: polynomial tuples `E j` of bidegree `(a, b)`
+such that at every `(x, y)` some `E j` does not vanish, and every nonvanishing `E j`
+represents `ιZ x y` (Lange–Ruppert, *Complete systems of addition laws on abelian
+varieties*, Invent. Math. 79 (1985)). `P` restricts the coefficients (e.g. to algebraic
+numbers). -/
 def IsLocalLaw {σ τ υ : Type} {X Y : Type} (P : ℂ → Prop) (ιX : X → PS τ) (ιY : Y → PS υ)
     (ιZ : X → Y → PS σ) : Prop :=
   ∃ (J : Type) (_ : Fintype J) (a b : ℕ) (E : J → σ → MvPolynomial (τ ⊕ υ) ℂ),
     (∀ j i m, P ((E j i).coeff m)) ∧
     (∀ j i, (E j i).IsWeightedHomogeneous
       (Sum.elim (fun _ => ((1 : ℕ), (0 : ℕ))) fun _ => ((0 : ℕ), (1 : ℕ))) (a, b)) ∧
-    ∀ x y, ∃ j, ∃ h : (fun i => eval (Sum.elim (ιX x).rep (ιY y).rep) (E j i)) ≠ 0,
+    (∀ x y, ∃ j, (fun i => eval (Sum.elim (ιX x).rep (ιY y).rep) (E j i)) ≠ 0) ∧
+    ∀ x y j (h : (fun i => eval (Sum.elim (ιX x).rep (ιY y).rep) (E j i)) ≠ 0),
       PS.mk _ h = ιZ x y
 
-/-- Homogeneous polynomial tuples `E j` of degree `d` represent the map `f` locally. -/
+/-- A complete system of homogeneous polynomial tuples `E j` of degree `d` for the map `f`:
+some `E j` is nonzero at every point, and every nonzero one represents `f`. -/
 def IsLocalMap {σ τ : Type} {X Y : Type} (P : ℂ → Prop) (d : ℕ) (ιX : X → PS τ)
     (ιY : Y → PS σ) (f : X → Y) : Prop :=
   ∃ (J : Type) (_ : Fintype J) (E : J → σ → MvPolynomial τ ℂ),
     (∀ j i m, P ((E j i).coeff m)) ∧ (∀ j i, (E j i).IsHomogeneous d) ∧
-    ∀ x, ∃ j, ∃ h : (fun i => eval (ιX x).rep (E j i)) ≠ 0, PS.mk _ h = ιY (f x)
+    (∀ x, ∃ j, (fun i => eval (ιX x).rep (E j i)) ≠ 0) ∧
+    ∀ x j (h : (fun i => eval (ιX x).rep (E j i)) ≠ 0), PS.mk _ h = ιY (f x)
 
 /-- A commutative group variety embedded in `ℙ^σ(ℂ)` (Masser–Wüstholz). -/
 structure ProjGroup (σ : Type) [Fintype σ] where
@@ -142,10 +148,26 @@ def IsDefinedOverQbar : Prop :=
     (∀ p ∈ S, ∃ n, p.IsHomogeneous n) ∧ closure (Set.range E.ι) = PS.zeroLocus S) ∧
   IsLocalLaw (fun a => IsAlgebraic ℚ a) E.ι E.ι fun x y => E.ι (x + y)
 
-/-- A homomorphism given locally by homogeneous polynomials of degree `d` with algebraic
-coefficients. -/
+/-- A homomorphism given by a complete system of homogeneous polynomials of degree `d`
+with algebraic coefficients. -/
 def IsAlgHom {τ : Type} [Fintype τ] (E' : ProjGroup τ) (d : ℕ) (f : E.G →+ E'.G) : Prop :=
   IsLocalMap (fun a => IsAlgebraic ℚ a) d E.ι E'.ι f
+
+/-- **Fields of definition of multiples.** For `E` defined over `ℚ̄` there is a number field
+`K₀` (containing the coefficients of the addition law) such that the ratios of the
+coordinates of `m P` lie in `K₀(ratios of P)`. Proof: induction on `m`; at each step a
+nonvanishing law `E j` gives `(m + 1) P` with coordinates `E j (P, m P)`, whose ratios
+are `K₀`-rational functions of the ratios of `P` and of `m P` (bihomogeneity). -/
+theorem exists_ratios_nsmul_subset (hE : E.IsDefinedOverQbar) :
+    ∃ K₀ : IntermediateField ℚ ℂ, FiniteDimensional ℚ K₀ ∧ ∀ (P : E.G) (m : ℕ),
+      PS.ratios (E.ι (m • P)) ⊆ (IntermediateField.adjoin K₀ (PS.ratios (E.ι P)) : Set ℂ) := by
+  sorry
+
+/-- The degree comparison used in Masser 1984, §4: `[ℚ(mP) : ℚ] ≤ [K₀ : ℚ] [ℚ(P) : ℚ]`. -/
+theorem exists_degree_nsmul_le (hE : E.IsDefinedOverQbar) :
+    ∃ d₀ : ℕ, 1 ≤ d₀ ∧ ∀ P : E.G, PS.IsAlgPt (E.ι P) → ∀ m : ℕ,
+      PS.degree (E.ι (m • P)) ≤ d₀ * PS.degree (E.ι P) := by
+  sorry
 
 end ProjGroup
 

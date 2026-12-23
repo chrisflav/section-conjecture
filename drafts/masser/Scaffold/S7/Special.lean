@@ -1,4 +1,5 @@
 import masser.Scaffold.S7.Philippon
+import masser.Scaffold.S7.Subgroups
 import masser.Scaffold.S5.Coordinates
 
 /-!
@@ -9,9 +10,14 @@ independent affine coordinates `fᵢ = ℓᵢ/ℓ₀` (S5b). If a nonzero polyno
 of total degree `≤ D` satisfies `Q(s, f(sP)) = 0` (with `ℓ₀(sP) ≠ 0`) for all integers
 `0 ≤ s ≤ C D^(g+1)`, then `s₀ P = 0` for some `1 ≤ s₀ ≤ C D^(2g+1)`.
 
-Proof (Masser 1984, pp. 159–160): apply S7b to `G = 𝔾_a × E` (`n = g + 1`, one generator
-`γ = (1, P)`), then S7a (Lemma 2), and Lemma 4 (TODO in S7a). Requires the Segre
-product `𝔾_a × E` (TODO in S7a). Estimated 2–4k lines on top of S7a/S7b.
+Proof (replacing Masser 1984, pp. 159–160): apply S7b to `𝔾_a × E` (`ProjGroup.gaProd`,
+dimension `g + 1`), with `Σ = {s γ : 0 ≤ s ≤ S₁}`, `γ = (1, P)`, `S₁ ≍ C D^(g+1)`, and the
+polynomial `Q` made homogeneous in Segre coordinates. Let `H` be the subgroup given by
+S7b. If `π_ℂ(H)` is finite it is `0`, so the `s γ` are distinct modulo `H` and
+`S₁ + 1 ≤ c D^(g+1)`, a contradiction for `C` large. Otherwise `H = ℂ × B` with `B` finite
+(`eq_prod_of_infinite_fst`), `dim H = 1` and `deg H ≥ #B` (S7a), so
+`#{s P mod B} · #B ≤ c D^g`, hence two of `0, …, S₁` give the same `s P` and `s₀ P = 0`
+with `s₀ ≤ S₁`. Estimated 2–4k lines.
 -/
 
 namespace Masser

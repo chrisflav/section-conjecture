@@ -1,34 +1,82 @@
 import masser.Scaffold.S6.Bezout
 
 /-!
-# S7a. Algebraic subgroups of embedded group varieties
+# S7a. The product `𝔾_a × E` and its algebraic subgroups
 
-* `exists_algSubgroup_between` (Masser 1984, Lemma 2 = Masser–Wüstholz, Invent. Math. 72
-  (1983), Ch. I, Proposition): an algebraic subgroup `H` inside an algebraic subset `S`
-  defined in degree `≤ D` lies in an algebraic subgroup `H' ⊆ S` defined in degree `≤ c D`
-  (take `H'` = the stabilizer-type set `⋂_{s} (S - s)` over a finite subset, written with
-  the addition laws of bidegree `(a, b)`; `c` depends on `a, b`).
-* `finite_algSubgroups_of_bounded_degree`: an algebraic subgroup defined in degree `≤ D`
-  has at most `c D^(dim)` connected components (from S6b).
+* `ProjGroup.gaProd`: for an embedded group variety `E ⊆ ℙ^σ`, the group `ℂ × E.G`
+  embedded in `ℙ^(Fin 2 × σ)` by the Segre map `(z, x) ↦ [1 : z] ⊗ x`.
+* `eq_prod_of_infinite_fst` (structure lemma): for `E` simple, a proper algebraic
+  subgroup `H` of `𝔾_a × E` whose projection to `ℂ` is infinite is `ℂ × B` with `B` finite.
+  Proof: `H°` is a connected algebraic subgroup; there are no nonzero algebraic
+  homomorphisms between `𝔾_a` and an abelian variety, so `H° = H₁ × H₂`, hence
+  `H° = ℂ × 0` (`H` proper, `E` simple), and `H = ℂ × π_E(H)` with `π_E(H) ≅ H/H°` finite
+  (Kolchin, *Algebraic groups and algebraic dependence*, Amer. J. Math. 90 (1968);
+  Masser 1984, proof of Lemma 4).
+* `dim_gaProd_prod` and `card_le_deg_gaProd_prod`: `ℂ × B` has dimension `1` and degree
+  at least `#B` (its components are the lines `ℂ × {b}`; from S6b `card_le_deg`).
 
-TODO (needs the definition of the product `𝔾_a × E` as a `ProjGroup` via the Segre
-embedding `ℙ¹ × ℙ^σ ↪ ℙ^(Fin 2 × σ)`, i.e. a real definition `ProjGroup.gaProd` with its
-addition law; designable once S0's `IsLocalLaw` API has products):
-* Masser 1984, Lemma 4: for `E` simple, a proper algebraic subgroup `H` of `𝔾_a × E`
-  defined in degree `≤ D` with `π_ℂ(H) ≠ 0` has `π_E(H)` finite of order `≤ c D^g`
-  (Kolchin's theorem on algebraic subgroups of products, Amer. J. Math. 90 (1968), and
-  S6b for the count of components of `ℙ¹ × B`).
+These replace Masser's Lemmas 2 and 4 in the proof of S7c: with Philippon's zero
+estimate (S7b) for `Σ = {s (1, P) : s ≤ S₁}` no stabilizer construction is needed.
 -/
 
 namespace Masser.ProjGroup
 
 variable {σ : Type} [Fintype σ] (E : ProjGroup σ)
 
-theorem exists_algSubgroup_between :
-    ∃ c : ℕ, 1 ≤ c ∧ ∀ D : ℕ, 1 ≤ D → ∀ S : Set E.G, E.DefinedIn D S →
-      ∀ H : AddSubgroup E.G, E.IsAlgSubgroup H → (H : Set E.G) ⊆ S →
-        ∃ H' : AddSubgroup E.G, E.IsAlgSubgroup H' ∧ E.DefinedIn (c * D) H' ∧ H ≤ H' ∧
-          (H' : Set E.G) ⊆ S := by
+/-- Segre coordinates of `(z, x)`: `(k, i) ↦ (1, z)ₖ · xᵢ`. -/
+noncomputable def gaProdRep (z : ℂ) (x : E.G) : Fin 2 × σ → ℂ :=
+  fun k => (if k.1 = 0 then 1 else z) * (E.ι x).rep k.2
+
+theorem gaProdRep_ne_zero (z : ℂ) (x : E.G) : E.gaProdRep z x ≠ 0 := by
+  intro h
+  apply Projectivization.rep_nonzero (show Projectivization ℂ (σ → ℂ) from E.ι x)
+  funext i
+  simpa [gaProdRep] using congrFun h (0, i)
+
+/-- The Segre embedding of `ℂ × E.G`. -/
+noncomputable def gaProdι (p : ℂ × E.G) : PS (Fin 2 × σ) :=
+  PS.mk _ (E.gaProdRep_ne_zero p.1 p.2)
+
+theorem gaProdι_injective : Function.Injective E.gaProdι := by
+  sorry
+
+theorem gaProdι_isLocallyClosed : IsLocallyClosed (Set.range E.gaProdι) := by
+  sorry
+
+theorem gaProdι_isIrreducible : IsIrreducible (Set.range E.gaProdι) := by
+  sorry
+
+theorem gaProdι_addLaw :
+    IsLocalLaw (fun _ => True) E.gaProdι E.gaProdι fun x y => E.gaProdι (x + y) := by
+  sorry
+
+theorem gaProdι_negLaw : ∃ d, IsLocalMap (fun _ => True) d E.gaProdι E.gaProdι fun x => -x := by
+  sorry
+
+/-- `𝔾_a × E` as an embedded group variety (Segre embedding). -/
+noncomputable def gaProd : ProjGroup (Fin 2 × σ) where
+  G := ℂ × E.G
+  ι := E.gaProdι
+  injective := E.gaProdι_injective
+  isLocallyClosed := E.gaProdι_isLocallyClosed
+  isIrreducible := E.gaProdι_isIrreducible
+  addLaw := E.gaProdι_addLaw
+  negLaw := E.gaProdι_negLaw
+
+/-- **Structure lemma** for algebraic subgroups of `𝔾_a × E`, `E` simple. -/
+theorem eq_prod_of_infinite_fst (hE : E.IsSimple) (H : AddSubgroup (ℂ × E.G))
+    (hH : E.gaProd.IsAlgSubgroup H) (hne : H ≠ ⊤)
+    (hinf : (Prod.fst '' (H : Set (ℂ × E.G))).Infinite) :
+    ∃ B : AddSubgroup E.G, (B : Set E.G).Finite ∧ H = (⊤ : AddSubgroup ℂ).prod B := by
+  sorry
+
+theorem dim_gaProd_prod (B : AddSubgroup E.G) (hB : (B : Set E.G).Finite) :
+    PS.dim (E.gaProdι '' ((⊤ : AddSubgroup ℂ).prod B : Set (ℂ × E.G))) = 1 := by
+  sorry
+
+theorem card_le_deg_gaProd_prod (B : AddSubgroup E.G) (hB : (B : Set E.G).Finite) :
+    ((B : Set E.G).ncard : ℝ) ≤
+      PS.deg (E.gaProdι '' ((⊤ : AddSubgroup ℂ).prod B : Set (ℂ × E.G))) := by
   sorry
 
 end Masser.ProjGroup

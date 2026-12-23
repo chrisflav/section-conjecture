@@ -1,4 +1,4 @@
-import masser.Scaffold.S7.Subgroups
+import masser.Scaffold.S6.Bezout
 
 /-!
 # S7b. The zero estimate on commutative group varieties
@@ -8,11 +8,13 @@ subset and `p` a homogeneous polynomial of degree `≤ D` vanishing on `ι(n •
 (`n`-fold sums) but not on all of `ι(E)`. Then there is a proper algebraic subgroup `H`
 with `card((Σ + H)/H) · deg(H) ≤ c D^(n - dim H)`.
 
-References: Philippon, *Lemmes de zéros dans les groupes algébriques commutatifs*, Bull.
-SMF 114 (1986), Théorème 2.1 (here without multiplicities); Masser–Wüstholz, *Zero
-estimates on group varieties I*, Invent. Math. 64 (1981), Main Theorem, and Invent.
-Math. 72 (1983), Ch. I, Thm 1 (= Masser 1984, Lemma 1); Waldschmidt, *Diophantine
-approximation on linear algebraic groups* (2000), Thm 5.1 and Ch. 8 (complete proof).
+This is Philippon, *Lemmes de zéros dans les groupes algébriques commutatifs*, Bull. SMF
+114 (1986), Théorème 2.1 in the case without multiplicities (`T = 0` in his notation),
+converted to `PS.deg`/`PS.dim`. It is *not* Masser 1984, Lemma 1: that lemma (from
+Masser–Wüstholz, *Zero estimates on group varieties I*, Invent. Math. 64 (1981), and
+Invent. Math. 72 (1983), Ch. I, Thm 1) is the progression form, which we do not use.
+Complete proof also in Waldschmidt, *Diophantine approximation on linear algebraic groups*
+(2000), Thm 5.1 and Ch. 8.
 Proof: Hilbert-function induction, intersecting translates `p(x + s)`, `s ∈ Σ`, and
 Bézout (S6b); `H` is the stabilizer of a component. Estimated 15–30k lines; the main
 risk of the project.
