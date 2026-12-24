@@ -13,6 +13,7 @@ finish after that. So a goal whose issue was closed after COMMIT is not open any
 more, and gets no new issue.
 Needs `gh` authenticated with permission to write issues.
 """
+import importlib.util
 import json
 import os
 import re
@@ -22,6 +23,10 @@ import time
 
 REPO = os.environ.get("GITHUB_REPOSITORY", "AnabLab/section-conjecture")
 MARK = re.compile(r"<!-- task: (\S+) -->")
+_spec = importlib.util.spec_from_file_location(
+    "extra_cache", os.path.join(os.path.dirname(os.path.abspath(__file__)), "extra-cache.py"))
+extra = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(extra)
 
 
 def gh(*args, stdin=None):
@@ -29,8 +34,31 @@ def gh(*args, stdin=None):
                           input=stdin).stdout
 
 
+PHASE2 = "SectionConjecture/Phase2/"  # proofs of the inputs that phase 1 assumes
+
+
+def phase2_only(imports):
+    """The modules that phase 2 imports, directly or not, and the main theorem doesn't.
+    imports: {module: its imports}. Their goals belong to phase 2 wherever their file is."""
+    def closure(roots):
+        seen, todo = set(), list(roots)
+        while todo:
+            m = todo.pop()
+            if m not in seen:
+                seen.add(m)
+                todo += imports.get(m, ())
+        return seen & set(imports)
+    phase2 = closure(m for m in imports if m.startswith("SectionConjecture.Phase2."))
+    return phase2 - closure(["SectionConjecture.Statement"])
+
+
+def is_phase2(path, only):
+    return path.startswith(PHASE2) or path.removesuffix(".lean").replace("/", ".") in only
+
+
 def area(path):
-    for prefix, label in [("SectionConjecture/LogBound", "area:logbound"),
+    for prefix, label in [(PHASE2, "area:phase-2"),
+                          ("SectionConjecture/LogBound", "area:logbound"),
                           ("SectionConjecture/PartI", "area:part-i"),
                           ("SectionConjecture/Inputs", "area:inputs")]:
         if path.startswith(prefix):
@@ -91,18 +119,22 @@ def settled(text):
     return re.sub(r"(\*\*Where:\*\* \[[^\]:]+):\d+\]", r"\1]", text).strip()
 
 
-def labels(goal):
-    """The labels of a new issue. Authors mark two kinds of goals in the docstring."""
+def labels(goal, only=frozenset()):
+    """The labels of a new issue. Authors mark two kinds of goals in the docstring.
+    only: the modules that only phase 2 uses."""
     doc = " ".join(goal["doc"].split())
-    out = ["task", area(goal["file"])]
+    phase2 = is_phase2(goal["file"], only)
+    out = ["task", "area:phase-2" if phase2 else area(goal["file"])]
     # A sorried definition is a design gap: filling it with the wrong data
     # makes later goals meaningless, so only maintainers take those.
     if goal["kind"] == "definition":
         out.append("reserved")
-    elif doc.startswith("**Standard result.**"):
-        out += ["standard-result", "reserved"]  # phase 1 may assume it, if a maintainer agrees
     else:
         out.append("available")
+        if doc.startswith("**Standard result.**"):
+            out.append("standard-result")  # a well-known theorem; to be proved like any other goal
+        if not phase2:
+            out.append("priority")  # phase 1 waits for it; agents take these first
     if "needs further decomposition" in doc:
         out.append("needs-decomposition")
     return out
@@ -135,13 +167,14 @@ def main():
         gh("issue", "list", "--repo", REPO, "--label", "task", "--state", "closed",
            "--limit", "5000", "--json", "body,closedAt")) if (m := MARK.search(i["body"] or ""))]
     since = gh("api", f"repos/{REPO}/commits/{commit}", "--jq", ".commit.committer.date").strip()
+    only = phase2_only(extra.project())
     for name in missing(goals, tracked, closed, since):
         goal = goals[name]
         short = name.removeprefix("SectionConjecture.")
         is_def = goal["kind"] == "definition"
         gh("issue", "create", "--repo", REPO,
            "--title", f"{'Define' if is_def else 'Prove'} {short}",
-           "--label", ",".join(labels(goal)), "--body-file", "-", stdin=body(goal, commit))
+           "--label", ",".join(labels(goal, only)), "--body-file", "-", stdin=body(goal, commit))
         print(f"created issue for {name}")
     for name, number in sorted(tracked.items()):
         if name not in goals:

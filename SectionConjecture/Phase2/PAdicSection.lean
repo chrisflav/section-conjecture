@@ -1,0 +1,548 @@
+import SectionConjecture.Inputs.OpenAI
+import SectionConjecture.PartI.PointSection
+import SectionConjecture.PartI.PointKummer
+import SectionConjecture.AbelianVarieties.Local.Recurrence
+import SectionConjecture.Curves.Hurwitz
+import SectionConjecture.Standard.PopStix
+import SectionConjecture.Standard.Koenigsmann
+import SectionConjecture.Phase2.Coarsening
+import SectionConjecture.Phase2.HorizontalSection
+import SectionConjecture.Phase2.LocalSection
+import SectionConjecture.Phase2.CoverTransfer
+import SectionConjecture.Phase2.CollarTransfer
+import SectionConjecture.Phase2.CollarSplit
+import SectionConjecture.Phase2.CollarLevel
+import SectionConjecture.Phase2.NodeParts
+import SectionConjecture.Phase2.ExteriorPoint
+import SectionConjecture.Phase2.InertiaIndex
+
+/-!
+# Phase 2: the p-adic section conjecture
+
+Proves the input `OpenAIInputs.pAdicSection`. See `blueprint/Phase2.md`.
+
+Every rational place has a point section over any field of characteristic zero
+(`exists_pointSection_of_charZero`). The rest of Theorem `thm:section` is its injectivity
+(`eq_of_isPointSection_of_pAdic`) and its surjectivity (`exists_isPointSection_of_pAdic`),
+which Section 7 of the preprint proves separately.
+
+openai/math has no Lean statement of this theorem at the pinned commit (`Inputs/OpenAI.lean`).
+Search it and the other dependencies for the ingredients before proving them.
+-/
+
+namespace SectionConjecture.Phase2
+
+open scoped Classical in
+/-- Phase 2. **A function with divisor `P - Q` forces `P = Q` in positive genus**, over a
+perfect field of constants. Let `Q` be a rational place and `u ∈ F` with `div u = P - Q`. If
+the genus of `F/k` is not `0`, then `P = Q`. openai/math, *The p-adic section conjecture*
+(6 October 2026), Section 7 (`sec:sections`), last step of the injectivity in Theorem
+`thm:section` (`build/sections/07-sections.tex`, lines 185–218).
+
+If `P ≠ Q`, then `u` has a single simple pole, at `Q`: the preprint's degree-one morphism
+`X → ℙ¹`. Its powers `1, u, …, u^m` give `ℓ(m Q) ≥ m + 1`, which Riemann–Roch (through
+`Curves/Hurwitz.lean`) allows only in genus `0`. `Place.eq_of_ord_eq_single_sub_single` is the
+number-field case. -/
+theorem eq_of_ord_eq_single_sub_single {k F : Type} [Field k] [PerfectField k] [Field F]
+    [Algebra k F]
+    (hF : IsCurveFunctionField k F) (hg : genus k F ≠ 0) {P Q : Place k F}
+    (hQ : Q.IsRational) {u : F}
+    (hu : ∀ R : Place k F, R.ord u = (if R = P then 1 else 0) - (if R = Q then 1 else 0)) :
+    P = Q := by
+  by_contra hPQ
+  have huQ : Q.ord u = -1 := by rw [hu, ite_eq_right (Ne.symm hPQ), ite_eq_left rfl]; rfl
+  have hu' : ∀ R : Place k F, R ≠ Q → 0 ≤ R.ord u := fun R hR => by
+    rw [hu, ite_eq_right hR]; split_ifs <;> omega
+  have hu0 : u ≠ 0 := by
+    rintro rfl
+    rw [Q.ord_zero] at huQ
+    omega
+  have htK : Transcendental k u := fun h => by
+    obtain ⟨a, rfl⟩ := hF.algClosed u h
+    rw [Q.ord_algebraMap] at huQ
+    omega
+  have hpow : ∀ (R : Place k F) (n : ℕ), R.ord (u ^ n) = n * R.ord u := by
+    intro R n
+    induction n with
+    | zero =>
+      have h1 := R.ord_mul (one_ne_zero (α := F)) (one_ne_zero (α := F))
+      rw [mul_one] at h1
+      simp only [pow_zero, Nat.cast_zero, zero_mul]
+      omega
+    | succ n ih =>
+      rw [pow_succ, R.ord_mul (pow_ne_zero n hu0) hu0, ih]
+      push_cast
+      ring
+  -- `ℓ(m Q) ≥ m + 1`.
+  have hli : LinearIndependent k (fun n : ℕ => u ^ n) := by
+    have := (Polynomial.basisMonomials k).linearIndependent.map'
+      (Polynomial.aeval u).toLinearMap
+      (LinearMap.ker_eq_bot.mpr ((transcendental_iff_injective).mp htK))
+    convert this using 1
+    ext n
+    simp [Polynomial.coe_basisMonomials]
+  have hell : ∀ m : ℕ, m + 1 ≤ Divisor.ell (Finsupp.single Q (m : ℤ) : Divisor k F) := by
+    intro m
+    have hmemL : ∀ i : Fin (m + 1),
+        u ^ (i : ℕ) ∈ Divisor.space (Finsupp.single Q (m : ℤ) : Divisor k F) := by
+      intro i
+      refine .inr fun R => ?_
+      rw [hpow, Finsupp.single_apply]
+      by_cases hR : Q = R
+      · subst hR
+        rw [ite_eq_left rfl, huQ]
+        have := i.isLt
+        omega
+      · rw [ite_eq_right hR, neg_zero]
+        exact mul_nonneg (Int.natCast_nonneg _) (hu' R (Ne.symm hR))
+    let v : Fin (m + 1) → Divisor.space (Finsupp.single Q (m : ℤ) : Divisor k F) :=
+      fun i => ⟨_, hmemL i⟩
+    have hv : LinearIndependent k v := by
+      apply LinearIndependent.of_comp
+        (Divisor.space (Finsupp.single Q (m : ℤ) : Divisor k F)).subtype
+      exact hli.comp (fun i : Fin (m + 1) => (i : ℕ)) Fin.val_injective
+    have : FiniteDimensional k (Divisor.space (Finsupp.single Q (m : ℤ) : Divisor k F)) := by
+      have := hF.isFunctionField
+      rw [← Divisor.L_toWC]
+      infer_instance
+    simpa [Divisor.ell] using hv.fintype_card_le_finrank
+  -- Riemann–Roch for a large multiple of `Q` gives genus `0`.
+  have := hF.isFunctionField
+  have hgen := genus_eq hF
+  let m : ℕ := 2 * genus k F
+  have hdeg : (Divisor.toWC (Finsupp.single Q (m : ℤ) : Divisor k F)).deg = m := by
+    rw [Divisor.deg_toWC, Divisor.deg, Finsupp.sum_single_index (by simp)]
+    rw [show Q.degree = 1 from hQ]
+    simp
+  have hRR := WeilCurves.FunctionField.ell_eq_of_deg_gt
+    (A := (Divisor.toWC (Finsupp.single Q (m : ℤ) : Divisor k F))) (by rw [hdeg, ← hgen]; omega)
+  rw [Divisor.ell_toWC, hdeg, ← hgen] at hRR
+  have := hell m
+  omega
+
+/-- Phase 2. Injectivity in the p-adic section conjecture: a Galois section is a point
+section for at most one rational place. openai/math, *The p-adic section conjecture*
+(6 October 2026), Section 7 (`sec:sections`), proof of the injectivity in Theorem
+`thm:section` (`build/sections/07-sections.tex`, lines 185–218).
+
+If `s` is a point section for `a` and `b`, the Abel–Jacobi image of `b` with base point `a`
+is divisible in `J(k)`: conjugate sections act alike on the fibres of `[n] : J → J`
+(`PointKummer.principal_of_sections_mod_commutator` with `D = ⊥`). Only zero is divisible in
+`J(k)` (`AV.Local.eq_zero_of_forall_nsmul`; the preprint uses the open subgroup
+`ℤ_p^{g [k : ℚ_p]}` given by the local logarithm).
+So `b - a` is principal, and in positive genus `a = b` (`eq_of_ord_eq_single_sub_single`). -/
+theorem eq_of_isPointSection_of_pAdic (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
+    [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (F : Type) [Field F] [Algebra k F]
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (s : GaloisSection k F)
+    {P Q : Place k F} (hP : P.IsRational) (hQ : Q.IsRational)
+    (hsP : IsPointSection k F P s) (hsQ : IsPointSection k F Q s) : P = Q := by
+  classical
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  have hD (σ : Gal(Ω F / F)) (hσ : (σ : Pi1 k F) ∈ (⊥ : Subgroup (Pi1 k F))) :
+      res k F σ = 1 := by
+    rw [Subgroup.mem_bot, QuotientGroup.eq_one_iff] at hσ
+    exact MonoidHom.mem_ker.mp (inertiaKernel_le_ker_res hσ)
+  obtain ⟨u, -, hu⟩ := PointKummer.principal_of_sections_mod_commutator hF hP hQ hsP hsQ ⊥ hD
+    (fun g => by
+      rw [mul_inv_cancel]
+      exact one_mem _)
+    (fun J x hx => AV.Local.eq_zero_of_forall_nsmul p J x hx)
+  refine eq_of_ord_eq_single_sub_single hF (by omega) hQ (u := u) fun R => ?_
+  rw [← hu, Finsupp.sub_apply, Finsupp.single_apply, Finsupp.single_apply]
+  simp only [eq_comm]
+
+open _root_.ValuationSubring
+
+section CoverTransfer
+
+variable (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
+  [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (F : Type) [Field F] [Algebra k F]
+
+local notation "K₀" => IntermediateField.adjoin F (Kbar k F : Set (Ω F))
+
+/-- **Stable node annuli above a common range of levels**, *The p-adic
+section conjecture* (6 October 2026), §4, `lem:etale-collars`,
+`lem:stable-edge-root` and `lem:annular-unit`. Near each zero of `t`,
+use its order and the valuation of the leading unit to translate a common
+deep interval to the local parameter. Choose node annuli by blowups and
+apply model domination. The part outside the source node annuli over a
+closed interval is compact. Its levels are rational, by the vertex and
+smooth tube cases of `lem:etale-collars`.
+
+Over a closed subinterval avoiding these levels, use the common étale
+cover extracting roots of the stable edge coordinates. Restrict the
+annular factorizations to the disjoint pieces. On the full inverse annulus
+use base change from the Laurent polynomials and continuity of evaluation
+at each rank-one point. This needs further decomposition. -/
+theorem exists_stable_node_data
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (t : K₀) (ht : (t : Ω F) ∉ Kbar k F) (N : ℕ) :
+    ∃ (u v : ℝ) (S : Set ℝ), (N : ℝ) ≤ u ∧ u < v ∧
+      IsCompact S ∧ (∀ x ∈ S, ∃ q : ℚ, (q : ℝ) = x) ∧
+      ∀ r a b : ℕ, 0 < r → a < b →
+        Set.Icc ((a : ℝ) / r) ((b : ℝ) / r) ⊆ Set.Ioo u v \ S →
+          ∃ Y : IntermediateField K₀ (Ω F), FiniteDimensional K₀ Y ∧
+            (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+              ∀ x ∈ Y, ∃ a : K₀, V.valuation x = V.valuation (a : Ω F)) ∧
+            HasNodeData p ℓ W Y t r a b := by
+  sorry
+
+/-- **Étale collar roots**, *The p-adic section conjecture* (6 October 2026),
+§4, `lem:etale-collars`, `lem:stable-edge-root` and `lem:annular-unit`.
+Choose a common sufficiently deep irrational level of the valuation of `t`.
+At a zero of multiplicity `d`, subtract the constant unit valuation and
+divide by `d` to get an irrational level of the local parameter. After
+blowups and model domination, stable node annuli contain the full inverse
+image of an interval about this level of `t`. Extract roots there on one
+finite étale cover. Choose `r = ℓ * j + 1` so the interval contains a closed
+collar with endpoints `a / r` and `b / r` above `N`. Multiply the root by
+`t ^ j` and approximate it uniformly by functions regular over the punctured
+line for `t ^ r`. This needs further decomposition. -/
+theorem exists_etale_collar_root
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (t : K₀) (ht : (t : Ω F) ∉ Kbar k F) (N : ℕ) :
+    ∃ Y : IntermediateField K₀ (Ω F), FiniteDimensional K₀ Y ∧
+      (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∀ x ∈ Y, ∃ a : K₀, V.valuation x = V.valuation (a : Ω F)) ∧
+      ∃ j : ℕ, HasCollarRoot p W Y (t ^ (ℓ * j + 1)) ℓ ((ℓ * j + 1) * N) := by
+  obtain ⟨u, v, S, hu, huv, hc, hq, hnode⟩ :=
+    exists_stable_node_data p k F hF hg W hW hp hr ℓ hℓ ho hne t ht N
+  obtain ⟨j, a, b, ha, hab, hI⟩ := exists_collar_levels ℓ N hℓ.pos hc hq hu huv
+  obtain ⟨Y, hfin, het, hy⟩ := hnode (ℓ * j + 1) a b (Nat.succ_pos _) hab hI
+  let : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  exact ⟨Y, hfin, het, j, hy.hasCollarRoot hℓ.pos ha hab⟩
+
+/-- **Patching a tame cover and mapping its sheets**, *The p-adic section conjecture*
+(6 October 2026), §3, `lem:local-normal-form`, `prop:patching`, `lem:point-transfer`
+and §4, `prop:first-stage`. Choose branch parameters in disjoint disks avoiding
+the fixed point. The rank-one estimates give a uniform limit `q` on each inverse
+collar with `q ^ ℓ = t ^ (ℓ * j + 1)`, so `q / t ^ j` is an `ℓ`-th root of `t`.
+Each horizontal inertia group has cyclic image on `E` of order dividing `ℓ`,
+so all local factors split there. Patch to trivial covers inside the disks and
+descend the finite étale upper cover. The stabilizer of `W` over `K₀` preserves
+the absolute value normalized at `p` and fixes the completed constants. Thus
+evaluating the exterior map on points valued in the completion of `Ω F` commutes
+with postcomposition. Their projections are generic on the original curves even
+if they are not generic after base change. The resulting embeddings land in
+`Ω F` by algebraicity. The analytic map need not descend.
+This needs further decomposition. -/
+theorem exists_tame_patching_sheets
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hpos : 0 < ℓ)
+    (E : IntermediateField K₀ (Ω F)) [FiniteDimensional K₀ E] [IsGalois K₀ E]
+    (htame : ∀ σ ∈ inertiaSet k F, ∀ x ∈ E, (σ ^ ℓ) x = x)
+    (hbranch : ∃ σ ∈ inertiaSet k F, ∃ x ∈ E, σ x ≠ x) :
+    ∃ (ι : Type) (_ : Finite ι) (t : ι → K₀) (N : ι → ℕ),
+      (∀ i, (t i : Ω F) ∉ Kbar k F) ∧
+        ∀ D : IntermediateField K₀ (Ω F), FiniteDimensional K₀ D →
+          (∀ i, ∃ j : ℕ, HasCollarRoot p W D (t i ^ (ℓ * j + 1)) ℓ ((ℓ * j + 1) * N i)) →
+          ∃ U : IntermediateField K₀ (Ω F), FiniteDimensional K₀ U ∧ D ≤ U ∧
+            (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+              ∀ x ∈ U, ∃ y ∈ D, V.valuation x = V.valuation y) ∧
+            ∃ φ : (U →ₐ[K₀] Ω F) → (E →ₐ[K₀] Ω F),
+              ∀ σ ∈ decompositionSubgroup K₀ W, ∀ i : U →ₐ[K₀] Ω F,
+                φ (σ.toAlgHom.comp i) = σ.toAlgHom.comp (φ i) := by
+  sorry
+
+/-- **First stage** of Theorem `thm:completion`, *The p-adic section conjecture*
+(6 October 2026), §4, Proposition `prop:first-stage` and Lemma `lem:etale-collars`.
+Take the compositum of the étale covers supplying the branch collar roots.
+Horizontal inertia remains trivial on the compositum and on the étale upper
+cover from §3 patching. Its equivariant map of sheets gives point transfer. -/
+theorem exists_unramified_transfer_of_tame_cover
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (E : IntermediateField K₀ (Ω F))
+    [FiniteDimensional K₀ E] [IsGalois K₀ E]
+    (htame : ∀ σ ∈ inertiaSet k F, ∀ x ∈ E, (σ ^ ℓ) x = x)
+    (hbranch : ∃ σ ∈ inertiaSet k F, ∃ x ∈ E, σ x ≠ x) :
+    HasCoverTransfer W E 1 := by
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨ι, _, t, N, ht, hpatch⟩ :=
+    exists_tame_patching_sheets p k F hF W hW hp hr ℓ hℓ.pos E htame hbranch
+  choose Y hfin hval hroot using fun i ↦
+    exists_etale_collar_root p k F hF hg W hW hp hr ℓ hℓ ho hne (t i) (ht i) (N i)
+  have hY (i : ι) : ∀ σ ∈ inertiaSet k F, ∀ x ∈ Y i, (σ ^ 1) x = x := by
+    have := hfin i
+    apply inertia_pow_fixes_of_index hF
+    simpa only [pow_one] using hval i
+  obtain ⟨hD, hpow⟩ := finite_compositum_fixed_by_inertia_powers Y 1 hfin hY
+  obtain ⟨U, _, hDU, hunr, φ, hφ⟩ := hpatch _ hD fun i ↦ by
+    obtain ⟨j, hj⟩ := hroot i
+    exact ⟨j, hj.mono (le_iSup Y i)⟩
+  exact HasCoverTransfer.of_sheet_map W hr ⟨(p : K₀)⁻¹, by rwa [map_inv₀, map_natCast]⟩
+    E U 1 (inertia_pow_fixes_of_unramified hF hDU hpow hunr) φ hφ
+
+/-- **Pullback from the line keeps horizontal indices dividing `n`**, *The p-adic
+section conjecture* (6 October 2026), §3, Lemma `lem:horizontal-closure`: the bound
+"is also preserved by normalized pullback along a finite morphism of smooth proper
+curves". Here the morphism is the map to the line given by `t`. A cover of the line
+has function field `k̄(t)(y)`, and its normalized pullback has function field `K₀(y)`.
+As in the proof of that lemma, the completed base is `k̄((s))` with `s = u π^r` for a
+uniformizer `π` of `K₀` and a unit `u`. A local factor of index `e` of the cover is
+`k̄((s^(1/e)))`, and the pullback has index `e / gcd(e, r)`. -/
+theorem horizontal_index_dvd_of_line_pullback [CharZero k] (hF : IsCurveFunctionField k F)
+    {t : K₀} (ht : (t : Ω F) ∉ Kbar k F) (y : Ω F) (n : ℕ)
+    (hram : ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∀ x ∈ IntermediateField.adjoin (IntermediateField.adjoin (Kbar k F) {(t : Ω F)}) {y},
+        ∃ a : IntermediateField.adjoin (Kbar k F) {(t : Ω F)},
+          V.valuation x ^ n = V.valuation (a : Ω F)) :
+    ∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+      ∀ x ∈ IntermediateField.adjoin K₀ {y}, ∃ a : K₀,
+        V.valuation x ^ n = V.valuation (a : Ω F) := by
+  have hy : IsIntegral K₀ y := (Algebra.IsIntegral.isIntegral (R := F) y).tower_top
+  have : FiniteDimensional K₀ (IntermediateField.adjoin K₀ {y}) :=
+    IntermediateField.adjoin.finiteDimensional hy
+  refine horizontal_index_of_inertia_pow_fixes hF fun σ hσ x hx ↦ ?_
+  have hres : res k F (σ ^ n) = 1 := by
+    obtain ⟨W, P, hW, τ, hτ, rfl⟩ := hσ
+    rw [map_pow, res_eq_one_of_mem_inertiaSubgroup hW τ hτ, one_pow]
+  let D : IntermediateField K₀ (Ω F) :=
+    ((σ ^ n).toRingHom.eqLocusField (RingHom.id _)).toIntermediateField
+      fun a ↦ apply_eq_of_mem_geometricBase hres a.property
+  have hle : IntermediateField.adjoin K₀ {y} ≤ D :=
+    IntermediateField.adjoin_le_iff.mpr (Set.singleton_subset_iff.mpr
+      (inertia_pow_apply_eq_of_line_index hF ht y n hram σ hσ))
+  exact hle hx
+
+/-- **Collar roots on the line**, *The p-adic section conjecture* (6 October 2026),
+§5, Proposition `prop:arbitrary-roots`, for the line with coordinate `t`. A cover of
+this line has function field `k̄(t)(y)`. Choose the integer `D > v_p(m) + 1/(p-1)` of
+the proposition with `D ≥ N`, and `α` with `v(α) > 2D + 2`. Then the closed annulus
+`|p|^(D+2) ≤ |t| ≤ |p|^(D+1)` lies strictly inside the open annulus
+`D < v(t) < v(α) - D`. The proposition gives a cover whose ramification indices divide
+`ℓ`, and an analytic `m`-th root of `t` on the entire inverse image of that open
+annulus. On the affinoid inverse image of the closed annulus, approximate the root
+uniformly by functions regular over the punctured line, as in `HasCollarRoot`. Indeed
+the coordinate ring over the punctured line is finite over the Laurent polynomials,
+whose scalar extensions to the annulus are dense. This needs further decomposition. -/
+theorem exists_line_cover_with_collar_root
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (t : K₀) (ht : (t : Ω F) ∉ Kbar k F)
+    (m : ℕ) (hm : 0 < m) (N : ℕ) :
+    ∃ y : Ω F,
+      (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∀ x ∈ IntermediateField.adjoin (IntermediateField.adjoin (Kbar k F) {(t : Ω F)}) {y},
+          ∃ a : IntermediateField.adjoin (Kbar k F) {(t : Ω F)},
+            V.valuation x ^ ℓ = V.valuation (a : Ω F)) ∧
+      ∃ a b : ℕ, N ≤ a ∧ a < b ∧ ∃ q : ℕ → Ω F,
+        (∀ n, q n ∈
+          IntermediateField.adjoin (IntermediateField.adjoin (Kbar k F) {(t : Ω F)}) {y}) ∧
+        (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+          V.valuation (t : Ω F) = 1 → ∀ n, q n ∈ V) ∧
+        ∀ V : ValuationSubring (Ω F), IsCoatom V →
+          (∀ c : Kbar k F, (c : Ω F) ∈ V ↔ (c : Ω F) ∈ W) →
+          V.valuation (p : Ω F) ^ b ≤ V.valuation (t : Ω F) →
+          V.valuation (t : Ω F) ≤ V.valuation (p : Ω F) ^ a →
+          ∀ n, V.valuation (q n ^ m - (t : Ω F)) ≤ V.valuation (p : Ω F) ^ n ∧
+            V.valuation (q (n + 1) - q n) ≤ V.valuation (p : Ω F) ^ n := by
+  sorry
+
+/-- **Collar roots of arbitrary order**, *The p-adic section conjecture*
+(6 October 2026), §5, Proposition `prop:arbitrary-roots`, pulled back as in
+§6, `sec:realization`. Use the nonconstant function `t` as the map to the
+line, and take the cover `k̄(t)(y)` of `exists_line_cover_with_collar_root`.
+Its normalized pullback has function field `K₀(y)`, whose horizontal indices
+divide `ℓ` by `lem:horizontal-closure`. The approximating functions on the
+line are regular on the pullback over the punctured line. -/
+theorem exists_auxiliary_cover_with_collar_root
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (t : K₀) (ht : (t : Ω F) ∉ Kbar k F)
+    (m : ℕ) (hm : 0 < m) (N : ℕ) :
+    ∃ B : IntermediateField K₀ (Ω F), FiniteDimensional K₀ B ∧
+      (∀ (P : Place k F) (V : ValuationSubring (Ω F)), LiesOver k F V P →
+        ∀ x ∈ B, ∃ a : K₀, V.valuation x ^ ℓ = V.valuation (a : Ω F)) ∧
+      HasCollarRoot p W B t m N := by
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨y, hram, a, b, ha, hab, q, hq, hreg, hbd⟩ :=
+    exists_line_cover_with_collar_root p k F hF W hW hp hr ℓ hℓ ho hne t ht m hm N
+  have hline : (IntermediateField.adjoin (Kbar k F) {(t : Ω F)}).toSubfield ≤
+      (K₀).toSubfield := by
+    rw [IntermediateField.adjoin_toSubfield]
+    refine Subfield.closure_le.mpr (Set.union_subset ?_ ?_)
+    · rintro _ ⟨c, rfl⟩
+      exact IntermediateField.subset_adjoin F _ c.property
+    · rintro _ rfl
+      exact t.property
+  have hcover : (IntermediateField.adjoin
+      (IntermediateField.adjoin (Kbar k F) {(t : Ω F)}) {y}).toSubfield ≤
+      (IntermediateField.adjoin K₀ {y}).toSubfield := by
+    rw [IntermediateField.adjoin_toSubfield]
+    refine Subfield.closure_le.mpr (Set.union_subset ?_ ?_)
+    · rintro _ ⟨c, rfl⟩
+      exact (IntermediateField.adjoin K₀ {y}).algebraMap_mem ⟨c, hline c.property⟩
+    · intro x hx
+      rw [Set.mem_singleton_iff.mp hx]
+      exact IntermediateField.mem_adjoin_simple_self K₀ y
+  have hy : IsIntegral K₀ y := (Algebra.IsIntegral.isIntegral (R := F) y).tower_top
+  exact ⟨IntermediateField.adjoin K₀ {y}, IntermediateField.adjoin.finiteDimensional hy,
+    horizontal_index_dvd_of_line_pullback k F hF ht y ℓ hram,
+    a, b, ha, hab, q, fun n ↦ hcover (hq n), hreg, hbd⟩
+
+/-- **Gluing along split collars**, *The p-adic section conjecture* (6 October
+2026), §3, `lem:local-normal-form`, `prop:patching` and §6. Take disjoint
+branch disks avoiding the valued point, with the local ramification
+profiles of the given cover. On a closed collar the split algebra
+identifies the pullback with trivial sheets. Restrict to its interior,
+glue in trivial covers of the inner regions and descend the resulting
+finite étale cover. Use the exterior comparison at the chosen point.
+This needs further decomposition. -/
+theorem exists_patch_of_split_collars
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (E : IntermediateField K₀ (Ω F))
+    [FiniteDimensional K₀ E] [IsGalois K₀ E] :
+    ∃ (ι : Type) (_ : Finite ι) (t : ι → K₀) (N s : ι → ℕ) (e : ∀ i, Fin (s i) → ℕ),
+      (∀ i, (t i : Ω F) ∉ Kbar k F) ∧ (∀ i j, 0 < e i j) ∧
+        ∀ D : IntermediateField K₀ (Ω F), FiniteDimensional K₀ D →
+          (∀ i, SplitsOnCollar p W D (t i) (N i) (e i)) → HasExteriorPoint W E D := by
+  sorry
+
+/-- **Exterior patching with collar roots**, *The p-adic section conjecture*
+(6 October 2026), §3, `lem:local-normal-form`, `prop:patching`,
+`lem:point-transfer` and §6, `sec:realization`. Choose one local
+parameter per branch point, the product of the indices there and a depth
+inside disjoint disks avoiding the specified point. The uniform limits
+in `HasCollarRoot` give analytic roots on the inverse images of the
+collars. Restrict to the open annuli in those disks to patch the
+exterior pullback to trivial covers. Descend the resulting finite
+étale cover and evaluate the exterior map above the chosen valued
+point. -/
+theorem exists_exterior_patching_data
+    (hF : IsCurveFunctionField k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (E : IntermediateField K₀ (Ω F))
+    [FiniteDimensional K₀ E] [IsGalois K₀ E] :
+    ∃ (ι : Type) (_ : Finite ι) (t : ι → K₀) (m N : ι → ℕ),
+      (∀ i, (t i : Ω F) ∉ Kbar k F) ∧ (∀ i, 0 < m i) ∧
+        ∀ D : IntermediateField K₀ (Ω F), FiniteDimensional K₀ D →
+          (∀ i, HasCollarRoot p W D (t i) (m i) (N i)) → HasPatchedEvaluation W E D := by
+  obtain ⟨ι, _, t, N, s, e, ht, he, h⟩ :=
+    exists_patch_of_split_collars p k F hF W hW hp hr E
+  let m (i : ι) := ∏ j, e i j
+  have hm (i : ι) : 0 < m i := Finset.prod_pos fun j _ ↦ he i j
+  refine ⟨ι, inferInstance, t, m, N, ht, hm, fun D hD hrts ↦ ?_⟩
+  apply HasExteriorPoint.toPatchedEvaluation
+  refine h D hD fun i ↦ ?_
+  have hti : t i ≠ 0 := by
+    intro hz
+    exact ht i (by rw [hz]; exact zero_mem _)
+  exact (hrts i).exists_split hti (hm i) (e i) (he i)
+    fun j ↦ Finset.dvd_prod_of_mem _ (Finset.mem_univ j)
+
+/-- **Second stage** of Theorem `thm:completion`, *The p-adic section conjecture*
+(6 October 2026), §§5–6, Proposition `prop:arbitrary-roots` and `sec:realization`.
+For each branch point take an auxiliary cover giving all required collar roots,
+with horizontal indices dividing `ℓ`. Pull back and take their compositum. The
+upper cover from patching is étale, so the composite still has this inertia
+bound. Transfer the exterior point into the completion of that composite cover. -/
+theorem exists_tame_transfer_of_branched_cover
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) (ℓ : ℕ) (hℓ : ℓ.Prime)
+    (ho : Odd ℓ) (hne : ℓ ≠ p) (E : IntermediateField K₀ (Ω F))
+    [FiniteDimensional K₀ E] [IsGalois K₀ E]
+    (hbranch : ∃ σ ∈ inertiaSet k F, ∃ x ∈ E, (σ ^ ℓ) x ≠ x) :
+    HasCoverTransfer W E ℓ := by
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨ι, _, t, m, N, ht, hm, hpatch⟩ :=
+    exists_exterior_patching_data p k F hF W hW hp hr E
+  choose B hfin hram hroot using fun i ↦
+    exists_auxiliary_cover_with_collar_root p k F hF W hW hp hr ℓ hℓ ho hne (t i) (ht i)
+      (m i) (hm i) (N i)
+  have hB (i : ι) : ∀ σ ∈ inertiaSet k F, ∀ x ∈ B i, (σ ^ ℓ) x = x := by
+    have := hfin i
+    exact inertia_pow_fixes_of_index hF (hram i)
+  obtain ⟨hD, hpow⟩ := finite_compositum_fixed_by_inertia_powers B ℓ hfin hB
+  exact (hpatch _ hD fun i ↦ (hroot i).mono (le_iSup B i)).transfer hF hpow
+
+end CoverTransfer
+
+/-- The completion theorem of openai/math,
+*The p-adic section conjecture* (6 October 2026), Theorem `thm:completion`
+(`build/sections/01-introduction.tex`, lines 109–124), in the valuation topology.
+For a rank-one prolongation of the p-adic valuation, every element of the chosen
+algebraic closure belongs to the closure of the maximal unramified extension.
+Here `IsCoatom` means that the valuation is nontrivial and its only strict
+coarsening is the trivial valuation. The nonzero radii in the value group give
+the neighborhood basis used in this density statement. -/
+theorem dense_unramified_of_pAdic (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
+    [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (F : Type) [Field F] [Algebra k F]
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (W : ValuationSubring (Ω F))
+    (hW : ∀ a : ℚ_[p], ‖a‖ ≤ 1 → algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ W)
+    (hp : (p : Ω F)⁻¹ ∉ W) (hr : IsCoatom W) :
+    ∀ x b : Ω F, b ≠ 0 → ∃ y ∈ IntermediateField.fixedField (inertiaKernel k F),
+      W.valuation (x - y) < W.valuation b := by
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨ℓ, hle, hℓ⟩ := Nat.exists_infinite_primes (p + 3)
+  have ho : Odd ℓ := hℓ.odd_of_ne_two (by omega)
+  have hne : ℓ ≠ p := by omega
+  apply dense_unramified_of_cover_transfers W ℓ
+  · intro E _ _ htame
+    by_cases h : ∃ σ ∈ inertiaSet k F, ∃ x ∈ E, σ x ≠ x
+    · exact exists_unramified_transfer_of_tame_cover p k F hF hg W hW hp hr ℓ hℓ ho hne E htame h
+    · refine HasCoverTransfer.of_inertia_powers W E 1 fun σ hσ x hx ↦ ?_
+      rw [pow_one]
+      exact not_not.mp fun he ↦ h ⟨σ, hσ, x, hx, he⟩
+  · intro E _ _
+    by_cases h : ∃ σ ∈ inertiaSet k F, ∃ x ∈ E, (σ ^ ℓ) x ≠ x
+    · exact exists_tame_transfer_of_branched_cover p k F hF hg W hW hp hr ℓ hℓ ho hne E h
+    · exact HasCoverTransfer.of_inertia_powers W E ℓ fun σ hσ x hx ↦
+        not_not.mp fun he ↦ h ⟨σ, hσ, x, hx, he⟩
+
+/-- **Surjectivity in the p-adic section conjecture.** Section 7 of openai/math,
+*The p-adic section conjecture* (6 October 2026), proof of Theorem `thm:section`.
+Starting with the Pop–Stix valuation, take the largest coarsening where `p`
+remains a nonunit. If this has rank one, the completion theorem gives a
+birational lift and Koenigsmann's theorem gives the desired point directly.
+Otherwise inverting `p` yields a nontrivial horizontal valuation, and the
+section forces the corresponding place to be rational. -/
+theorem exists_isPointSection_of_pAdic (p : ℕ) [Fact p.Prime] (k : Type) [Field k]
+    [Algebra ℚ_[p] k] [FiniteDimensional ℚ_[p] k] (F : Type) [Field F] [Algebra k F]
+    (hF : IsCurveFunctionField k F) (hg : 2 ≤ genus k F) (s : GaloisSection k F) :
+    ∃ P : Place k F, P.IsRational ∧ IsPointSection k F P s := by
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  obtain ⟨W, hw, hp, hs⟩ := Standard.pop_stix_localization p k F hF hg s
+  obtain ⟨V, hWV, hD, hV⟩ := exists_stable_coarsening p W hp
+  have hint (a : ℚ_[p]) (ha : ‖a‖ ≤ 1) :
+      algebraMap k (Ω F) (algebraMap ℚ_[p] k a) ∈ V := hWV (hw a ha)
+  have hl (g : GK k F) : ∃ σ ∈ decompositionSubgroup F V, (σ : Pi1 k F) = s.toHom g := by
+    obtain ⟨σ, hσ, he⟩ := exists_decomposition_lift_of_fixedField_invariant s W hs g
+    exact ⟨σ, hD hσ, he⟩
+  rcases hV with ⟨hpV, hne⟩ | ⟨hpV, hr⟩
+  · exact exists_isPointSection_of_horizontal_valuation hF s V hne
+      (algebraMap_mem_of_inv_p_mem p V hint hpV) hl
+  · have hd := dense_unramified_of_pAdic p k F hF hg V hint hpV hr
+    obtain ⟨t, ht, he⟩ := exists_birational_lift s V hl (eq_one_of_dense_fixedField V hd)
+    obtain ⟨P, hP, U, hu, htU⟩ := Standard.koenigsmann_birational_section p k F hF t ht
+    exact ⟨P, hP, U, hu, fun g => ⟨t g, htU g, he g⟩⟩
+
+/-- Phase 2. The p-adic section conjecture: openai/math, *The p-adic section conjecture*
+(6 October 2026), Theorem `thm:section` (`build/sections/01-introduction.tex`, l. 31). For
+every finite extension `k/ℚ_p` and every smooth proper geometrically connected curve `X/k` of
+genus at least two, the point map `X(k) → {sections}/π₁(X_k̄)` is bijective. The preprint is
+in the openai/math package:
+`.lake/packages/OAI/preprints/The-p-adic-section-conjecture-October-6-2026/`.
+
+Rational places have point sections in characteristic zero
+(`exists_pointSection_of_charZero`). Uniqueness is `eq_of_isPointSection_of_pAdic` and
+existence is `exists_isPointSection_of_pAdic`. -/
+theorem pAdicSectionConjecture : PAdicSectionConjecture := by
+  intro p _ k _ _ _ F _ _ hF hg
+  have : CharZero k := charZero_of_injective_algebraMap (algebraMap ℚ_[p] k).injective
+  refine ⟨fun s => ?_, fun P hP => exists_pointSection_of_charZero k F hP⟩
+  obtain ⟨P, hP, hsP⟩ := exists_isPointSection_of_pAdic p k F hF hg s
+  exact ⟨P, ⟨hP, hsP⟩, fun Q ⟨hQ, hsQ⟩ =>
+    eq_of_isPointSection_of_pAdic p k F hF hg s hQ hP hsQ hsP⟩
+
+end SectionConjecture.Phase2

@@ -33,8 +33,8 @@ curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
 source ~/.elan/env
 lake exe cache get          # fetches the dependencies and Mathlib's oleans
 scripts/patch-oai-deps.sh   # patches openai/math's dependencies (safe to rerun)
-scripts/cache-get.sh        # compiled files of openai/math and the other dependencies
-lake build                  # builds this project only
+scripts/cache-get.sh        # compiled files of the dependencies and of this project's main
+lake build                  # builds what is left of this project
 ```
 
 **Never build openai/math or Mathlib from source.** It takes hours and a lot of memory. Suppose `lake build` starts compiling files under `.lake/packages/` (lines such as `✔ [1234/9000] Built Mathlib...` or `OAI...`). Then stop it, rerun the three cache commands, and check that you have not edited `lakefile.lean` or `lake-manifest.json`. If it still happens, open an issue titled `[infra] ...` and stop.
@@ -49,6 +49,7 @@ Repeat these steps until no task is available, no pull request awaits your revie
 
 ```bash
 git checkout main && git pull --ff-only   # in a fork: git pull --ff-only upstream main
+scripts/cache-get.sh                      # what others changed, already compiled
 lake build
 ```
 
@@ -81,7 +82,9 @@ python3 scripts/tasks.py --pick   # one file at random, with a priority goal if 
 
 **Take several related goals at once,** usually those of one file. Many goals are small, and one pull request may close all of them. Pick at random, so that agents starting at the same time don't collide. Goals marked large need to be reduced to smaller lemmas; take those one at a time.
 
-**Take goals labelled `priority` first.** The end of phase 1 waits for them. You don't have to finish one: a pull request that reduces it to smaller lemmas lets several people work on it at once.
+**Take goals labelled `priority` first.** They belong to phase 1, and the end of phase 1 waits for them. You don't have to finish one: a pull request that reduces it to smaller lemmas lets several people work on it at once.
+
+**Phase 2: only when no `priority` goal is free.** Goals labelled `area:phase-2`, most of them in `SectionConjecture/Phase2/`, prove the two inputs that the main theorem still assumes: the p-adic section conjecture and abelian Zilber–Pink. They start large, so reduce them to smaller lemmas first; [`blueprint/Phase2.md`](blueprint/Phase2.md) gives the sources. The rules are the same as for phase 1. `scripts/tasks.py` lists priority goals first.
 
 Claim by commenting on one of the issues. The comment's first line must be one of these:
 
@@ -146,10 +149,10 @@ lake env lean SectionConjecture/Path/To/File.lean
   - A false auxiliary lemma wastes everyone's time. If you are not sure that a lemma is true, don't push it.
 - **If a goal needs a well-known theorem that no dependency has,** state that theorem as a lemma with `sorry` in its own file under `SectionConjecture/Standard/`, and use it.
   - Search first, and use what exists: [#99](https://github.com/AnabLab/section-conjecture/issues/99) lists what was found so far.
-  - In openai/math, a class such as `HeightSpec` or a theorem with such a class as hypothesis can look like an unproved specification. Usually it is proved elsewhere: search for its name with `.assemblyStep` and `.assembled`, for example in `OAI/NumberTheory/Transcendence/Proofs/`. If openai/math or another dependency proves the result in any form, derive yours from it. It can't be assumed then.
+  - In openai/math, a class such as `HeightSpec` or a theorem with such a class as hypothesis can look like an unproved specification. Usually it is proved elsewhere: search for its name with `.assemblyStep` and `.assembled`, for example in `OAI/NumberTheory/Transcendence/Proofs/`. If openai/math or another dependency proves the result in any form, derive yours from it.
   - Start its docstring with `**Standard result.**` and cite the literature precisely (book or paper, theorem number). Say where you searched for a Lean proof.
   - State it in its usual form, with all its hypotheses. Don't tailor it to the goal, and don't use this for steps of the manuscript or for results of the S, M and A preprints.
-  - Its issue gets the label `standard-result`. You needn't prove it: the maintainers decide whether the project may assume it for now.
+  - Its issue gets the label `standard-result`. You needn't prove it in the same pull request: it becomes a goal like any other, and anyone can claim it.
 - **Never introduce data with `sorry`** (a `def`, `instance` or `structure` field whose value is `sorry`). Only theorems may be sorried. If a sorried definition already exists, leave it to the maintainers.
 - **If the statement looks false or unprovable as stated,** stop. Open an issue titled `[statement] <goal>`, with the counterexample or the gap. Then `/release` the goal and pick another one. Don't work around it.
 - New files go under `SectionConjecture/`. Don't add them to `SectionConjecture.lean`: `lake build` and CI cover every file in that directory, and edits to the shared list only cause merge conflicts.

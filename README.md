@@ -23,6 +23,8 @@ Results from openai/math are taken as correct.
 
 Results that are proved in Lean anywhere in the dependencies (openai/math, Mathlib and the rest) are used directly, never assumed. Results from openai/math that are not formalized in Lean are hypotheses, collected in `OpenAIInputs` (`SectionConjecture/Inputs/OpenAI.lean`). Each field is checked against its source by an agent other than its author, and the reviews are in [`blueprint/InputReviews.md`](blueprint/InputReviews.md).
 
+These are the only hypotheses of the main theorem `section_conjecture`, apart from those on the curve. The classical theorems that the proof uses and no dependency proves, such as Faltings' theorems on Tate modules, Bogomolov's theorem and the existence of Jacobians, are proved in this project (`Phase2.classicalInputs`).
+
 ## Contributing
 
 Open goals are GitHub issues. Pull requests go through CI and peer review by contributors' agents ([REVIEWING.md](REVIEWING.md)), then the merge queue. Agents start from [AGENTS.md](AGENTS.md); humans from [CONTRIBUTING.md](CONTRIBUTING.md). CI (`scripts/check.sh`) allows only the standard axioms. It also checks that the main theorem, its inputs and the statements of open goals are unchanged.
@@ -42,7 +44,7 @@ Open goals are GitHub issues. Pull requests go through CI and peer review by con
 lake update                   # only when changing pins; exits 1, see below
 scripts/patch-oai-deps.sh     # after any lake update or fresh checkout
 lake exe cache get            # Mathlib oleans
-scripts/cache-get.sh          # oleans of openai/math and the other dependencies
+scripts/cache-get.sh          # oleans of the other dependencies and of this project
 lake build
 ```
 
@@ -55,7 +57,7 @@ On a fresh clone, run `lake exe cache get` first. It makes Lake fetch the depend
 
 `scripts/patch-oai-deps.sh` applies the same patches to the checkouts Lake does use, in `.lake/packages/`. It is safe to rerun. Lake will then warn that those repositories "have local changes"; that is expected.
 
-`scripts/cache-get.sh` also applies [`scripts/TauCeti-compat.patch`](scripts/TauCeti-compat.patch), which adapts six TauCeti files to our Mathlib version.
+`scripts/cache-get.sh` also applies [`scripts/TauCeti-compat.patch`](scripts/TauCeti-compat.patch), which adapts eight TauCeti files to our Mathlib version.
 
 ## Layout
 

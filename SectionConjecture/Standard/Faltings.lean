@@ -1,15 +1,16 @@
 import SectionConjecture.Standard.GeometricCommutant
 import SectionConjecture.Inputs.LogBound.Tate
+import SectionConjecture.Standard.EtaleSemisimplicity
+import SectionConjecture.Standard.TateCohomology
 
 /-!
 # Faltings' theorems on Tate modules over number fields
 
-The main theorem still takes both theorems as hypotheses (`ClassicalInputs.logarithm.semisimple`
-and `ClassicalInputs.logarithm.commutant`). openai/math has no statement about Tate modules over
-number fields, but it proves the Mumford–Tate conjecture in a form from which both should follow:
+They prove the fields `semisimple` and `commutant` of `ClassicalInputs.logarithm`
+(see `Phase2.classicalInputs`). Both proofs use the degree-one case of
 `OAI.NumberTheory.Transcendence.MumfordTate.Spec.Claim.Theorem.assembled` in
 `OAI/NumberTheory/Transcendence/Proofs/PeriodComparison.lean`, with the statement in
-`MumfordTate/Spec/Claim.lean`. Once a theorem below is proved, its hypothesis is removed.
+`MumfordTate/Spec/Claim.lean`.
 -/
 
 namespace SectionConjecture.Standard
@@ -18,29 +19,28 @@ namespace SectionConjecture.Standard
 semisimple Galois representation (Milne, *Abelian Varieties*, v1.1, Theorem 19.2). Used for
 (11.4) (`eq:matrix`).
 
-A possible route: `Claim.Theorem.assembled` says that the Galois representation on the étale
-cohomology of a smooth projective variety over a finitely generated field of characteristic zero
-is semisimple (`Conclusions` and `Success` in `MumfordTate/Spec/Claim.lean`). Apply it to the
-abelian variety in degree one. The dual of the rational Tate module embeds in this cohomology
-by `rational` and `rational_inj` in
-`OAI/AlgebraicGeometry/FunctionFieldBSD/FrobeniusPolynomials/Kummer.lean`. The embedding has to
-commute with Galois. `rational_pull` shows this only for homomorphisms over the algebraically
-closed field, but `cl_pull` in `Deck.lean`, on which it rests, allows more general maps.
-Subrepresentations and duals of semisimple representations are semisimple.
-
-The project uses only `ℓ = 2` and `K = ℂ_[p]`. -/
+Apply the assembled Mumford–Tate theorem to degree one. The dual Tate module embeds
+equivariantly in étale cohomology. Pull invariant complements back, pass to any
+algebraically closed overfield, then use annihilators to return to the original action. -/
 theorem faltings_semisimplicity : LogBound.FixedField.FaltingsSemisimplicity := by
-  sorry
+  intro F K _ _ _ _ _ A ℓ hℓ
+  obtain ⟨r, hr⟩ := AV.tate_card A K ℓ
+  have := TauCeti.TateModule.finite_of_natCard hr
+  apply isSemisimpleModule_adjoin_of_dual_invariant_complements
+    (fun σ : Gal(K/F) ↦ LogBound.FixedField.linear A K ℓ (A.map σ.toAlgHom))
+  apply LogBound.FixedField.stable_dual_complements_of_algebraicClosure A ℓ
+  exact dual_tate_invariant_complements (L := algebraicClosure F K)
+    (@exists_semisimple_geometric_pullET) A ℓ
 
 /-- Faltings: over a number field, an endomorphism of the rational Tate module of an abelian
 variety that commutes with Galois is a linear combination of endomorphisms of the abelian
 variety (Milne, *Abelian Varieties*, v1.1, Theorem 19.3, for `A = B`). Used for (11.4)
 (`eq:matrix`).
 
-Commutation extends to algebraic monodromy. Given an expansion in geometric
-endomorphisms, average over the finite action on the terms and descend the invariant
-sums to the number field. The geometric comparison remains in
-`exists_geometric_expansion_of_monodromy`. -/
+Use an invariant complement in degree-one étale cohomology to extend the dual
+endomorphism. The Mumford–Tate comparison and algebraization of Hodge endomorphisms
+give an expansion in geometric endomorphisms. Average over the finite action on
+the terms and descend the invariant sums to the number field. -/
 theorem faltings_commutant : LogBound.FixedField.FaltingsCommutant := by
   intro F K _ _ _ _ _ A ℓ _ X hX
   exact commutant_of_geometric_expansion A ℓ X hX
